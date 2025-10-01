@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ImunoLab: Explorando a Imunologia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #f7f9fc; --bg-card: rgba(255, 255, 255, 0.7);
+            --text-primary: #0f172a; --text-secondary: #334155;
+            --brand-primary: #2563eb; --brand-secondary: #7c3aed; --brand-gradient: linear-gradient(to right, var(--brand-primary), var(--brand-secondary));
+            --border-color: rgba(203, 213, 225, 0.5);
+        }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-main); color: var(--text-primary); }
+        .glass-header { background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-color); }
+        .nav-btn { transition: all 0.2s ease-in-out; }
+        .nav-btn.active { color: white; background: var(--brand-gradient); box-shadow: 0 4px 20px -5px rgba(124, 58, 237, 0.5); transform: translateY(-2px); }
+        .sub-nav-btn.active { color: white; background-color: var(--brand-secondary); border-color: transparent; }
+        .content-section, .sub-content { display: none; }
+        .content-section.active, .sub-content.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .mission-card { background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03); backdrop-filter: blur(5px); }
+        .simulation-container { background-color: #f8fafc; border: 1px solid #e2e8f0; position: relative; overflow: hidden; }
+        .sim-item { position: absolute; transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .cell { border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; color: white; font-size: 10px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05); cursor: pointer; border: 2px solid rgba(255,255,255,0.5); }
+        .action-button { background-image: var(--brand-gradient); color: white; transition: all 0.2s; }
+        .action-button:hover { box-shadow: 0 4px 20px -5px rgba(124, 58, 237, 0.5); transform: translateY(-1px); }
+        .action-button:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; transform: none; background-image: none; }
+        .restart-button { background-color: #64748b; background-image: none; } .restart-button:hover { background-color: #475569; }
+        .hotspot { position: absolute; width: 20px; height: 20px; background-color: rgba(239, 68, 68, 0.8); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold; cursor: pointer; animation: pulse 2s infinite; z-index: 10; }
+        .hotspot::after { content: '+'; font-size: 14px; }
+        @keyframes pulse { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 99; display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content { background: white; padding: 2rem; border-radius: 1rem; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; transform: scale(0.95); transition: transform 0.3s ease; }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        .chart-container { position: relative; width: 100%; margin: auto; height: 400px; }
+        .sim-tooltip { position: absolute; bottom: 105%; left: 50%; transform: translateX(-50%); background-color: #1e293b; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 20; }
+        .sim-item:hover .sim-tooltip { opacity: 1; }
+        .sim-label { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); color: var(--text-secondary); font-size: 12px; font-weight: 600; animation: fadeIn 0.5s; opacity: 0; transition: opacity 0.5s; background-color: rgba(255,255,255,0.7); padding: 2px 6px; border-radius: 4px; }
+        .mission-complete { background-color: rgba(34, 197, 94, 0.1); border: 2px solid rgba(34, 197, 94, 0.5); }
+        .mission-complete .mission-status { color: #16a34a; font-weight: bold; margin-top: 1rem; display: block; }
+        .progress-bar { height: 8px; background-color: #e2e8f0; border-radius: 4px; overflow: hidden; margin: 1rem 0; }
+        .progress-fill { height: 100%; background: var(--brand-gradient); transition: width 0.5s ease; }
+        .mission-step { display: flex; align-items: center; margin-bottom: 0.5rem; }
+        .step-checkbox { width: 20px; height: 20px; border: 2px solid #cbd5e1; border-radius: 4px; margin-right: 0.5rem; display: flex; align-items: center; justify-content: center; }
+        .step-checkbox.completed { background-color: #10b981; border-color: #10b981; color: white; }
+        .step-text { font-size: 0.9rem; }
+        .mission-summary { background-color: rgba(255, 255, 255, 0.9); border-radius: 0.5rem; padding: 1rem; margin-top: 1rem; border-left: 4px solid var(--brand-primary); }
+        .summary-title { font-weight: bold; margin-bottom: 0.5rem; color: var(--brand-primary); }
+        .sim-item:hover { transform: scale(1.05); z-index: 15; }
+        .tooltip-container { position: relative; }
+        .tooltip-container:hover .tooltip-content { opacity: 1; visibility: visible; }
+        .tooltip-content { position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%); background-color: #1e293b; color: white; padding: 8px 12px; border-radius: 6px; font-size: 12px; white-space: nowrap; opacity: 0; visibility: hidden; transition: all 0.3s; z-index: 30; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        .tooltip-content::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: #1e293b; }
+        .explosion { position: absolute; border-radius: 50%; pointer-events: none; z-index: 5; }
+        .logo-container { display: flex; align-items: center; }
+        .logo-icon { width: 40px; height: 40px; margin-right: 12px; background: var(--brand-gradient); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+        .illustration { width: 100%; height: 120px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 8px; margin: 1rem 0; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; position: relative; overflow: hidden; }
+        .illustration::before { content: ''; position: absolute; width: 150%; height: 150%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='2' fill='white' opacity='0.2'/%3E%3C/svg%3E"); background-size: 20px 20px; animation: float 20s infinite linear; }
+        @keyframes float { 0% { transform: translate(0, 0); } 100% { transform: translate(-20px, -20px); } }
+        .highlight { background: linear-gradient(120deg, #f0abfc 0%, #f0abfc 100%); background-repeat: no-repeat; background-size: 100% 0.2em; background-position: 0 88%; transition: background-size 0.25s ease-in; }
+        .highlight:hover { background-size: 100% 88%; }
+        .concept-link { color: #6366f1; text-decoration: underline; cursor: pointer; font-weight: 500; }
+        .concept-link:hover { color: #4f46e5; }
+        .damage-effect { position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index: 25; }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="modal-container"></div>
+    <div class="min-h-screen">
+        <header class="glass-header sticky top-0 z-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+                <div class="logo-container">
+                    <div class="logo-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-violet-600">ImunoLab</h1>
+                </div>
+                <nav id="main-nav" class="hidden sm:flex flex-wrap justify-center gap-2">
+                    <button class="nav-btn active py-2 px-4 rounded-lg font-semibold" data-target="hypersensitivity">Hipersensibilidades</button>
+                    <button class="nav-btn py-2 px-4 rounded-lg font-semibold" data-target="transplant">Transplantes</button>
+                    <button class="nav-btn py-2 px-4 rounded-lg font-semibold" data-target="immune-control">Controle Imune</button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <section id="hypersensitivity" class="content-section active">
+                <div class="text-center mb-8">
+                    <h2 class="text-4xl font-extrabold mb-2">Hipersensibilidades</h2>
+                    <p class="text-lg text-slate-600 max-w-3xl mx-auto">As <span class="highlight">reações de hipersensibilidade</span> são respostas imunes <span class="font-bold">excessivas</span> ou <span class="italic">inapropriadas</span> a antígenos que, em indivíduos normais, não causariam dano. Explore os <span class="underline">quatro tipos</span> de mecanismos imunopatológicos.</p>
+                </div>
+                <div id="hypersensitivity-nav" class="flex flex-wrap justify-center gap-3 mb-8">
+                    <button class="sub-nav-btn active py-2 px-5 rounded-full font-semibold border-2" data-target="type1-content">Tipo I: Alergia</button>
+                    <button class="sub-nav-btn py-2 px-5 rounded-full font-semibold border-2" data-target="type2-content">Tipo II: Citotoxicidade</button>
+                    <button class="sub-nav-btn py-2 px-5 rounded-full font-semibold border-2" data-target="type3-content">Tipo III: Imunocomplexos</button>
+                    <button class="sub-nav-btn py-2 px-5 rounded-full font-semibold border-2" data-target="type4-content">Tipo IV: Tardia</button>
+                </div>
+                
+                <div id="hypersensitivity-content-container">
+                    <div id="type1-content" class="sub-content active">
+                        <div class="mission-card p-6 rounded-xl" id="mission-type1">
+                            <h3 class="text-2xl font-bold text-violet-700 mb-1">Tipo I: Reação Alérgica</h3>
+                            <p class="text-slate-600 mb-4"><span class="font-bold">Contexto:</span> A hipersensibilidade do <span class="highlight">tipo I</span>, ou <span class="italic">imediata</span>, é a base das <span class="concept-link" data-concept="alergia">reações alérgicas</span>. É mediada por <span class="concept-link" data-concept="ige">anticorpos IgE</span> e <span class="concept-link" data-concept="mastocito">mastócitos</span>.<br><span class="font-bold">Objetivo:</span> Ativar um mastócito. Siga os passos: sensibilize o sistema com um alérgeno e depois inicie uma segunda exposição para observar a <span class="font-bold">degranulação</span>.</p>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="type1-progress" style="width: 0%"></div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type1-step1"></div>
+                                <div class="step-text">Sensibilização: APC captura alérgeno e ativa células Th2</div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type1-step2"></div>
+                                <div class="step-text">Produção de IgE e ligação aos mastócitos</div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type1-step3"></div>
+                                <div class="step-text">Reexposição ao alérgeno e degranulação do mastócito</div>
+                            </div>
+                            <div class="simulation-container rounded-lg h-80" id="sim1-container"></div>
+                            <div class="flex flex-wrap justify-center gap-4 mt-4" id="sim1-controls">
+                                <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="sensitize">Passo 1: Sensibilizar</button>
+                                <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="degranulate" disabled>Passo 2: Reexpor</button>
+                                <button class="action-button restart-button py-2 px-4 rounded-lg font-semibold" data-action="restart">Reiniciar</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="type2-content" class="sub-content">
+                        <div class="mission-card p-6 rounded-xl" id="mission-type2">
+                            <h3 class="text-2xl font-bold text-green-700 mb-1">Tipo II: Citotoxicidade</h3>
+                            <p class="text-slate-600 mb-4"><span class="font-bold">Contexto:</span> A hipersensibilidade do <span class="highlight">tipo II</span> ocorre quando <span class="concept-link" data-concept="anticorpos">anticorpos (IgG ou IgM)</span> se ligam a antígenos na superfície das nossas próprias células, marcando-as para destruição.<br><span class="font-bold">Objetivo:</span> Eliminar células marcadas. Observe a <span class="italic">fagocitose</span> e a <span class="italic">lise</span> pelo sistema complemento.</p>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="type2-progress" style="width: 0%"></div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type2-step1"></div>
+                                <div class="step-text">Ligação de anticorpos às células-alvo</div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type2-step2"></div>
+                                <div class="step-text">Ativação da fagocitose por macrófagos</div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type2-step3"></div>
+                                <div class="step-text">Ativação do sistema complemento</div>
+                            </div>
+                            <div class="simulation-container rounded-lg h-80" id="sim2-container"></div>
+                            <div class="flex flex-wrap justify-center gap-4 mt-4" id="sim2-controls">
+                                <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="ab">Passo 1: Marcar com Anticorpos</button>
+                                <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="phago" disabled>Passo 2a: Ativar Fagocitose</button>
+                                <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="comp" disabled>Passo 2b: Ativar Complemento</button>
+                                <button class="action-button restart-button py-2 px-4 rounded-lg font-semibold" data-action="restart">Reiniciar</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="type3-content" class="sub-content">
+                        <div class="mission-card p-6 rounded-xl" id="mission-type3">
+                            <h3 class="text-2xl font-bold text-yellow-600 mb-1">Tipo III: Imunocomplexos</h3>
+                            <p class="text-slate-600 mb-4"><span class="font-bold">Contexto:</span> O <span class="highlight">tipo III</span> é causado por <span class="concept-link" data-concept="imunocomplexos">complexos de antígeno-anticorpo (imunocomplexos)</span> que se formam na circulação e se depositam em tecidos, como os vasos sanguíneos, causando inflamação.<br><span class="font-bold">Objetivo:</span> Desencadear inflamação num vaso. Forme e deposite os complexos, e depois recrute <span class="italic">neutrófilos</span>.</p>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="type3-progress" style="width: 0%"></div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type3-step1"></div>
+                                <div class="step-text">Formação de imunocomplexos</div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type3-step2"></div>
+                                <div class="step-text">Deposição nos tecidos</div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type3-step3"></div>
+                                <div class="step-text">Ativação da inflamação</div>
+                            </div>
+                            <div class="simulation-container rounded-lg h-80 flex items-center justify-center" id="sim3-container"></div>
+                            <div class="flex flex-wrap justify-center gap-4 mt-4" id="sim3-controls">
+                                <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="complex">Passo 1: Formar Imunocomplexos</button>
+                                <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="deposit" disabled>Passo 2: Depositar</button>
+                                <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="inflame" disabled>Passo 3: Inflamar</button>
+                                <button class="action-button restart-button py-2 px-4 rounded-lg font-semibold" data-action="restart">Reiniciar</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="type4-content" class="sub-content">
+                        <div class="mission-card p-6 rounded-xl" id="mission-type4">
+                            <h3 class="text-2xl font-bold text-pink-700 mb-1">Tipo IV: Resposta Tardia</h3>
+                            <p class="text-slate-600 mb-4"><span class="font-bold">Contexto:</span> Diferente das outras, o <span class="highlight">tipo IV</span> é mediado por <span class="concept-link" data-concept="celulas-t">células T</span>, não por anticorpos, e a reação demora 24-72 horas a desenvolver-se.<br><span class="font-bold">Objetivo:</span> Provocar dano tecidular mediado por células T. Ative as vias <span class="italic">CD4+ (inflamatória)</span> e <span class="italic">CD8+ (citotóxica)</span>.</p>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="type4-progress" style="width: 0%"></div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type4-step1"></div>
+                                <div class="step-text">Ativação da via CD4+ (células T helper)</div>
+                            </div>
+                            <div class="mission-step">
+                                <div class="step-checkbox" id="type4-step2"></div>
+                                <div class="step-text">Ativação da via CD8+ (células T citotóxicas)</div>
+                            </div>
+                            <div class="simulation-container grid grid-cols-2 gap-4 rounded-lg h-96" id="sim4-container"></div>
+                            <div class="flex justify-center gap-4 mt-4" id="sim4-controls">
+                                <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="cd4">Ativar Via CD4+</button>
+                                <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="cd8">Ativar Via CD8+</button>
+                                <button class="action-button restart-button py-2 px-4 rounded-lg font-semibold" data-action="restart">Reiniciar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="transplant" class="content-section">
+                 <div class="text-center mb-8">
+                     <h2 class="text-4xl font-extrabold mb-2">Transplantes</h2>
+                     <p class="text-lg text-slate-600 max-w-3xl mx-auto">Um <span class="highlight">transplante</span> (aloenxerto) introduz células com <span class="font-bold">moléculas MHC estranhas</span>, que são reconhecidas pelo <span class="italic">sistema imune do receptor</span>. Compreenda como este reconhecimento leva à <span class="concept-link" data-concept="rejeicao">rejeição</span>.</p>
+                 </div>
+                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                     <div class="mission-card p-6 rounded-xl">
+                         <h3 class="text-2xl font-bold text-sky-700 mb-4">Reconhecimento do Aloenxerto</h3>
+                         <div class="illustration">
+                             <div class="text-center z-10">
+                                 <h4 class="text-white font-bold text-lg">Reconhecimento do Enxerto</h4>
+                                 <p class="text-white text-sm mt-2">Via direta e indireta</p>
+                             </div>
+                         </div>
+                         <div class="simulation-container rounded-lg h-64 grid grid-cols-2 gap-4 p-4" id="sim-rec-container"></div>
+                         <p class="text-sm mt-4 text-slate-600"><span class="font-bold">Via Direta:</span> A célula T do receptor reconhece diretamente a molécula MHC na célula APC do <span class="concept-link" data-concept="doador">doador</span>. Domina na rejeição aguda. <br><span class="font-bold">Via Indireta:</span> A APC do receptor processa e apresenta peptídeos do MHC do doador. Importante na rejeição crônica.</p>
+                     </div>
+                     <div class="mission-card p-6 rounded-xl">
+                         <h3 class="text-2xl font-bold text-rose-700 mb-4">Tipos de Rejeição</h3>
+                         <div class="illustration">
+                             <div class="text-center z-10">
+                                 <h4 class="text-white font-bold text-lg">Rejeição de Transplante</h4>
+                                 <p class="text-white text-sm mt-2">Hiperaguda, aguda e crônica</p>
+                             </div>
+                         </div>
+                         <div class="simulation-container rounded-lg h-64 grid grid-cols-3 gap-2 text-center p-2" id="sim-rej-container">
+                             <div class="border-r p-1">
+                                 <h4 class="font-bold text-red-600 text-sm">Hiperaguda</h4>
+                                 <div id="sim-rej-hyper" class="w-full h-48 mt-2 mx-auto relative bg-pink-200 rounded-lg overflow-hidden">
+                                     <div class="absolute w-2 h-full bg-red-400 left-8"></div>
+                                     <div class="absolute w-2 h-full bg-blue-400 left-12"></div>
+                                 </div>
+                                 <p class="text-xs mt-2"><span class="font-bold">Minutos a horas:</span> Anticorpos pré-existentes causam trombose maciça e isquemia.</p>
+                             </div>
+                             <div class="border-r p-1">
+                                 <h4 class="font-bold text-orange-500 text-sm">Aguda</h4>
+                                 <div id="sim-rej-acute" class="w-full h-48 mt-2 mx-auto relative bg-pink-200 rounded-lg overflow-hidden"></div>
+                                 <p class="text-xs mt-2"><span class="font-bold">Dias a semanas:</span> Células T do receptor infiltram e atacam o enxerto.</p>
+                             </div>
+                             <div class="p-1">
+                                 <h4 class="font-bold text-purple-600 text-sm">Crônica</h4>
+                                 <div id="sim-rej-chronic" class="w-full h-48 mt-2 mx-auto relative bg-pink-200 rounded-lg overflow-hidden">
+                                     <div class="absolute w-6 h-full bg-purple-300 left-1/2 -translate-x-1/2 border-x-4 border-purple-500"></div>
+                                 </div>
+                                 <p class="text-xs mt-2"><span class="font-bold">Meses a anos:</span> Fibrose e vasculopatia levam à perda gradual da função.</p>
+                             </div>
+                         </div>
+                     </div>
+                 </div>
+            </section>
+            
+            <section id="immune-control" class="content-section">
+                <div class="text-center mb-8">
+                    <h2 class="text-4xl font-extrabold mb-2">Controle Imune</h2>
+                    <p class="text-lg text-slate-600 max-w-3xl mx-auto">Investigue como os <span class="highlight">fármacos imunossupressores</span>, como os <span class="concept-link" data-concept="corticoides">corticoides</span>, modulam a resposta imune. Esta modulação é a base para tratar <span class="italic">doenças autoimunes</span> e prevenir a <span class="font-bold">rejeição de enxertos</span>.</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                     <div class="lg:col-span-3 mission-card p-6 rounded-xl">
+                         <h3 class="text-2xl font-bold text-indigo-700 mb-4">Mecanismo de Ação dos Corticoides</h3>
+                         <div class="illustration">
+                             <div class="text-center z-10">
+                                 <h4 class="text-white font-bold text-lg">Ação dos Corticoides</h4>
+                                 <p class="text-white text-sm mt-2">Supressão da resposta imune</p>
+                             </div>
+                         </div>
+                         <p class="text-slate-600 mb-4"><span class="concept-link" data-concept="corticoides">Corticoides</span> são <span class="italic">hormônios esteroides sintéticas</span> que entram nas células, ligam-se a <span class="font-bold">receptores intracelulares</span> e atuam no núcleo para <span class="highlight">suprimir a transcrição</span> de genes pró-inflamatórios.</p>
+                         <div class="simulation-container rounded-lg h-80" id="sim-cort-container"></div>
+                         <div class="flex flex-wrap justify-center gap-4 mt-4" id="sim-cort-controls">
+                             <button class="action-button py-2 px-4 rounded-lg font-semibold" data-action="start">Iniciar Simulação</button>
+                             <button class="action-button restart-button py-2 px-4 rounded-lg font-semibold" data-action="restart">Reiniciar</button>
+                         </div>
+                     </div>
+                     <div class="lg:col-span-2 mission-card p-6 rounded-xl">
+                         <h3 class="text-2xl font-bold text-indigo-700 mb-4">Potência Relativa dos Corticoides</h3>
+                         <p class="text-slate-600 mb-4">A <span class="font-bold">potência</span> e <span class="italic">duração de ação</span> variam entre os diferentes corticoides, influenciando a sua <span class="highlight">escolha terapêutica</span>.</p>
+                         <div class="chart-container"><canvas id="corticosteroidChart"></canvas></div>
+                     </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const App = {
+        init() {
+            this.Modal.init();
+            this.Navigation.init();
+            this.Simulations.init();
+            this.Chart.init();
+            this.setupConceptLinks();
+        }
+    };
+
+    App.Modal = {
+        init() { this.container = document.getElementById('modal-container'); },
+        show(title, content) {
+            this.container.innerHTML = `<div id="modal-overlay" class="modal-overlay"><div class="modal-content"><div class="flex justify-between items-center mb-4"><h2 class="text-xl font-bold">${title}</h2><button id="modal-close" class="text-2xl text-slate-500 hover:text-slate-800">&times;</button></div><div>${content}</div></div></div>`;
+            setTimeout(() => {
+                const overlay = document.getElementById('modal-overlay');
+                if(overlay) overlay.classList.add('active');
+            }, 10);
+            const overlay = document.getElementById('modal-overlay');
+            if(overlay) overlay.addEventListener('click', (e) => { if (e.target.id === 'modal-overlay' || e.target.id === 'modal-close') this.hide(); });
+            
+            // Adiciona event listeners para links conceituais dentro do modal
+            this.setupConceptLinksInModal();
+        },
+        hide() { 
+            const overlay = document.getElementById('modal-overlay'); 
+            if (overlay) { 
+                overlay.classList.remove('active'); 
+                setTimeout(() => { this.container.innerHTML = ''; }, 300); 
+            } 
+        },
+        setupConceptLinksInModal() {
+            const modalLinks = document.querySelectorAll('#modal-overlay .concept-link');
+            modalLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const concept = link.getAttribute('data-concept');
+                    App.showConceptModal(concept);
+                });
+            });
+        }
+    };
+    
+    App.Navigation = {
+        init() { 
+            this.setupTabNavigation('#main-nav .nav-btn', 'main', '.content-section'); 
+            this.setupTabNavigation('#hypersensitivity-nav .sub-nav-btn', '#hypersensitivity-content-container', '.sub-content'); 
+        },
+        setupTabNavigation(navSel, contentSel, contentClass) {
+            const navButtons = document.querySelectorAll(navSel); 
+            const contents = document.querySelectorAll(`${contentSel} > ${contentClass}`);
+            navButtons.forEach(button => button.addEventListener('click', () => {
+                navButtons.forEach(btn => btn.classList.remove('active')); 
+                button.classList.add('active');
+                contents.forEach(content => content.classList.toggle('active', content.id === button.dataset.target));
+            }));
+        }
+    };
+    
+    App.setupConceptLinks = function() {
+        const conceptLinks = document.querySelectorAll('.concept-link');
+        conceptLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const concept = link.getAttribute('data-concept');
+                this.showConceptModal(concept);
+            });
+        });
+    };
+    
+    App.showConceptModal = function(concept) {
+        let title = '';
+        let content = '';
+        
+        switch(concept) {
+            case 'alergia':
+                title = 'Alergia';
+                content = `
+                    <p class="text-slate-600 mb-4">As <span class="font-bold">alergias</span> são respostas imunológicas exageradas a substâncias geralmente inofensivas chamadas <span class="concept-link" data-concept="alergenos">alérgenos</span>.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Características das alergias:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li>Mediadas por <span class="concept-link" data-concept="ige">IgE</span></li>
+                            <li>Envolvem <span class="concept-link" data-concept="mastocito">mastócitos</span> e <span class="concept-link" data-concept="basofilo">basófilos</span></li>
+                            <li>Resposta rápida (minutos a horas)</li>
+                            <li>Liberação de <span class="concept-link" data-concept="histamina">histamina</span> e outros mediadores</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">As alergias podem variar de sintomas leves (como espirros e coceira) a reações graves como <span class="font-bold">anafilaxia</span>, que pode ser fatal.</p>
+                `;
+                break;
+            case 'ige':
+                title = 'Imunoglobulina E (IgE)';
+                content = `
+                    <p class="text-slate-600 mb-4">A <span class="font-bold">Imunoglobulina E (IgE)</span> é um tipo de anticorpo envolvido principalmente em respostas alérgicas e na defesa contra parasitas.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg flex items-center justify-center h-48">
+                        <div class="text-center">
+                            <div class="flex items-center justify-center mb-4">
+                                <div class="w-4 h-8 bg-blue-500 rounded-t-lg mx-1"></div>
+                                <div class="w-4 h-8 bg-blue-500 rounded-t-lg mx-1"></div>
+                                <div class="text-xs">Sítios de ligação a antígenos</div>
+                            </div>
+                            <div class="w-4 h-12 bg-blue-700 rounded-b-lg mx-auto relative">
+                                <div class="text-xs text-white pt-1">Região Fc</div>
+                            </div>
+                            <div class="text-xs mt-1">Liga-se a receptores FcεRI em mastócitos e basófilos</div>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 mt-4">A IgE tem alta afinidade por receptores FcεRI em <span class="concept-link" data-concept="mastocito">mastócitos</span> e <span class="concept-link" data-concept="basofilo">basófilos</span>. Quando um alérgeno se liga a moléculas de IgE na superfície dessas células, desencadeia a <span class="font-bold">degranulação</span> e liberação de mediadores inflamatórios.</p>
+                `;
+                break;
+            case 'mastocito':
+                title = 'Mastócito';
+                content = `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">mastócitos</span> são células do sistema imune residentes em tecidos, especialmente na pele, mucosas e ao redor de vasos sanguíneos.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg flex items-center justify-center h-48">
+                        <div class="relative text-center">
+                            <div class="w-24 h-24 rounded-full bg-violet-400 relative mx-auto">
+                                <div class="absolute inset-0 rounded-full border-2 border-violet-600"></div>
+                                <div class="absolute top-2 left-2 w-20 h-20 bg-violet-300 rounded-full flex items-center justify-center text-xs text-violet-800">Grânulos</div>
+                            </div>
+                            <div class="mt-2 text-xs font-semibold">Mastócito carregado com grânulos</div>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 mt-4">Os mastócitos contêm <span class="font-bold">grânulos</span> repletos de mediadores inflamatórios como <span class="concept-link" data-concept="histamina">histamina</span>, heparina e enzimas proteolíticas. Quando ativados por ligação de <span class="concept-link" data-concept="alergenos">alérgenos</span> a <span class="concept-link" data-concept="ige">IgE</span> ligada a receptores FcεRI, liberam seu conteúdo rapidamente.</p>
+                `;
+                break;
+            case 'alergenos':
+                title = 'Alérgenos';
+                content = `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">alérgenos</span> são antígenos geralmente inofensivos que desencadeiam respostas imunes exageradas em indivíduos sensibilizados.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Exemplos comuns de alérgenos:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><span class="font-bold">Inalantes:</span> Pólen, ácaros, epitélio de animais</li>
+                            <li><span class="font-bold">Alimentares:</span> Amendoim, marisco, leite, ovos</li>
+                            <li><span class="font-bold">Medicamentos:</span> Penicilina, aspirina</li>
+                            <li><span class="font-bold">Insetos:</span> Veneno de abelhas, vespas</li>
+                            <li><span class="font-bold">Contactantes:</span> Látex, níquel</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Os alérgenos são tipicamente proteínas ou glicoproteínas que podem ser inalados, ingeridos, injetados ou contactados com a pele.</p>
+                `;
+                break;
+            case 'histamina':
+                title = 'Histamina';
+                content = `
+                    <p class="text-slate-600 mb-4">A <span class="font-bold">histamina</span> é um importante mediador químico armazenado em grânulos de <span class="concept-link" data-concept="mastocito">mastócitos</span> e <span class="concept-link" data-concept="basofilo">basófilos</span>, liberado durante reações alérgicas.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Efeitos da histamina:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><span class="font-bold">Vasodilatação:</span> Aumento do fluxo sanguíneo, causando vermelhidão</li>
+                            <li><span class="font-bold">Aumento da permeabilidade vascular:</span> Extravasamento de fluidos, causando edema (inchaço)</li>
+                            <li><span class="font-bold">Contração da musculatura lisa brônquica:</span> Dificuldade respiratória</li>
+                            <li><span class="font-bold">Prurido (coceira):</span> Ativação de terminações nervosas</li>
+                            <li><span class="font-bold">Secreção de muco:</span> Aumento na produção de secreções</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Estes efeitos são responsáveis pelos sintomas típicos de alergias como espirros, coceira, vermelhidão, inchaço e dificuldade respiratória.</p>
+                `;
+                break;
+            case 'basofilo':
+                title = 'Basófilo';
+                content = `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">basófilos</span> são um tipo de leucócito granulocítico que circula no sangue e participa de respostas alérgicas e imunes contra parasitas.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg flex items-center justify-center h-32">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-purple-400 rounded-full flex items-center justify-center mx-auto mb-2">
+                                <div class="w-10 h-10 bg-purple-600 rounded-full"></div>
+                            </div>
+                            <p class="text-sm font-semibold">Basófilo com grânulos</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 mt-4">Assim como os <span class="concept-link" data-concept="mastocito">mastócitos</span>, os basófilos expressam receptores FcεRI de alta afinidade para <span class="concept-link" data-concept="ige">IgE</span> e contêm grânulos com <span class="concept-link" data-concept="histamina">histamina</span> e outros mediadores. Quando ativados, contribuem para a resposta alérgica.</p>
+                `;
+                break;
+            case 'rejeicao':
+                title = 'Rejeição de Transplantes';
+                content = `
+                    <p class="text-slate-600 mb-4">A <span class="font-bold">rejeição de transplantes</span> ocorre quando o sistema imune do receptor reconhece o enxerto como estranho e monta uma resposta imunológica contra ele.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Tipos de rejeição:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><span class="font-bold">Hiperaguda:</span> Minutos a horas após o transplante, mediada por anticorpos pré-existentes</li>
+                            <li><span class="font-bold">Aguda:</span> Dias a semanas, mediada principalmente por células T</li>
+                            <li><span class="font-bold">Crônica:</span> Meses a anos, caracterizada por fibrose e perda gradual da função</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">A rejeição é direcionada principalmente contra as <span class="font-bold">moléculas MHC</span> do doador, que são reconhecidas como estranhas pelo sistema imune do receptor.</p>
+                `;
+                break;
+            case 'doador':
+                title = 'Doador em Transplantes';
+                content = `
+                    <p class="text-slate-600 mb-4">Em transplantes, o <span class="font-bold">doador</span> é o indivíduo que fornece o tecido ou órgão para transplante.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Tipos de doadores:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><span class="font-bold">Doador vivo:</span> Doador vivo que pode doar órgãos como rim, parte do fígado, etc.</li>
+                            <li><span class="font-bold">Doador falecido:</span> Doador que sofreu morte cerebral ou circulatória</li>
+                            <li><span class="font-bold">Doador relacionado:</span> Parente com compatibilidade genética</li>
+                            <li><span class="font-bold">Doador não relacionado:</span> Sem parentesco com o receptor</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">A compatibilidade entre doador e receptor é crucial para o sucesso do transplante, sendo avaliada através de testes de <span class="font-bold">tipagem HLA</span> e <span class="font-bold">crossmatch</span>.</p>
+                `;
+                break;
+            case 'corticoides':
+                title = 'Corticosteroides';
+                content = `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">corticosteroides</span> são hormônios esteroides sintéticos com potente atividade anti-inflamatória e imunossupressora.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Mecanismos de ação:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li>Supressão da transcrição de genes pró-inflamatórios (TNF-α, IL-1, IL-2, IL-6)</li>
+                            <li>Indução da síntese de proteínas anti-inflamatórias (Annexina-1, IL-10)</li>
+                            <li>Inibição da migração de leucócitos</li>
+                            <li>Indução de apoptose de linfócitos</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Os corticosteroides são utilizados no tratamento de doenças autoimunes, rejeição de transplantes e condições alérgicas graves, mas apresentam diversos efeitos colaterais com uso prolongado.</p>
+                `;
+                break;
+            case 'anticorpos':
+                title = 'Anticorpos';
+                content = `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">anticorpos</span> (também chamados de imunoglobulinas) são proteínas produzidas pelo sistema imune em resposta a antígenos.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Classes de anticorpos:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><span class="font-bold">IgG:</span> Mais abundante, atravessa a placenta</li>
+                            <li><span class="font-bold">IgM:</span> Primeiro a ser produzido, pentâmero</li>
+                            <li><span class="font-bold">IgA:</span> Presente em secreções, proteção mucosal</li>
+                            <li><span class="font-bold">IgE:</span> Envolvido em alergias e parasitoses</li>
+                            <li><span class="font-bold">IgD:</span> Função menos conhecida, presente na superfície de linfócitos B</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Cada anticorpo é específico para um antígeno particular e pode neutralizar patógenos, opsonizá-los para fagocitose ou ativar o sistema complemento.</p>
+                `;
+                break;
+            case 'imunocomplexos':
+                title = 'Imunocomplexos';
+                content = `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">imunocomplexos</span> são agregados formados pela ligação de antígenos aos seus anticorpos específicos.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg flex items-center justify-center h-32">
+                        <div class="text-center">
+                            <div class="flex items-center justify-center">
+                                <div class="w-6 h-6 bg-green-500 rounded-full mx-1"></div>
+                                <div class="w-4 h-8 bg-blue-500 mx-1"></div>
+                                <div class="w-6 h-6 bg-green-500 rounded-full mx-1"></div>
+                                <div class="w-4 h-8 bg-blue-500 mx-1"></div>
+                                <div class="w-6 h-6 bg-green-500 rounded-full mx-1"></div>
+                            </div>
+                            <p class="text-sm font-semibold mt-2">Complexo antígeno-anticorpo</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 mt-4">Em condições normais, os imunocomplexos são removidos do organismo pelo sistema fagocitário. Na hipersensibilidade tipo III, formam-se em excesso e depositam-se em tecidos, desencadeando inflamação.</p>
+                `;
+                break;
+            case 'celulas-t':
+                title = 'Células T';
+                content = `
+                    <p class="text-slate-600 mb-4">As <span class="font-bold">células T</span> (linfócitos T) são um tipo de leucócito que desempenha um papel central na imunidade mediada por células.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Principais tipos de células T:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><span class="font-bold">Células T CD4+ (Helper):</span> Coordenam a resposta imune, secretam citocinas</li>
+                            <li><span class="font-bold">Células T CD8+ (Citotóxicas):</span> Destroem células infectadas ou anormais</li>
+                            <li><span class="font-bold">Células T de memória:</span> Proporcionam imunidade de longo prazo</li>
+                            <li><span class="font-bold">Células T regulatórias (Treg):</span> Suprimem respostas imunes excessivas</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">As células T reconhecem antígenos apresentados por moléculas do MHC e são essenciais para a imunidade adaptativa contra patógenos intracelulares, células tumorais e enxertos.</p>
+                `;
+                break;
+            default:
+                title = 'Conceito';
+                content = `<p class="text-slate-600">Informações sobre este conceito estarão disponíveis em breve.</p>`;
+        }
+        
+        App.Modal.show(title, content);
+    };
+    
+    App.SimUtils = {
+        createItem(container, options) {
+            if(!container) return null;
+            const item = document.createElement('div');
+            if (options.id) item.id = options.id;
+            item.className = `sim-item ${options.classes || ''}`;
+            item.style.cssText = `top: ${options.top}; left: ${options.left}; z-index: ${options.zIndex || 1}; ${options.styles || ''}`;
+            
+            // Adiciona tooltip se especificado
+            if (options.tooltip) {
+                const tooltipContainer = document.createElement('div');
+                tooltipContainer.className = 'tooltip-container';
+                
+                const tooltip = document.createElement('div');
+                tooltip.className = 'tooltip-content';
+                tooltip.textContent = options.tooltip;
+                
+                if (options.tooltipClickHandler) {
+                    tooltip.style.cursor = 'pointer';
+                    tooltip.addEventListener('click', options.tooltipClickHandler);
+                }
+                
+                tooltipContainer.appendChild(tooltip);
+                item.appendChild(tooltipContainer);
+            }
+            
+            if (options.clickHandler) {
+                item.addEventListener('click', options.clickHandler);
+            }
+            
+            container.appendChild(item);
+            return item;
+        },
+        animateItem(item, styles, duration = 800) { 
+            if(item) { 
+                item.style.transition = `all ${duration / 1000}s cubic-bezier(0.4, 0, 0.2, 1)`; 
+                Object.assign(item.style, styles); 
+            } 
+        },
+        showLabel(container, text, top, left, duration = 2000) {
+            if(!container) return;
+            const label = this.createItem(container, { classes: 'sim-label', top, left, zIndex: 100 });
+            if(label) {
+                label.textContent = text;
+                setTimeout(() => label.style.opacity = '1', 10);
+                setTimeout(() => { label.style.opacity = '0'; setTimeout(() => label.remove(), 500); }, duration);
+            }
+        },
+        updateProgress(missionId, step) {
+            const progress = document.getElementById(`${missionId}-progress`);
+            const stepElement = document.getElementById(`${missionId}-step${step}`);
+            
+            if (progress && stepElement) {
+                const totalSteps = 3; // All missions have 3 steps
+                const progressPercent = (step / totalSteps) * 100;
+                progress.style.width = `${progressPercent}%`;
+                stepElement.classList.add('completed');
+                stepElement.innerHTML = '✓';
+                
+                // Check if mission is complete
+                if (step === totalSteps) {
+                    const missionCard = document.getElementById(`mission-${missionId}`);
+                    if (missionCard) {
+                        missionCard.classList.add('mission-complete');
+                        const status = document.createElement('span');
+                        status.className = 'mission-status';
+                        status.textContent = 'Missão Concluída!';
+                        missionCard.appendChild(status);
+                        
+                        // Add summary
+                        const summary = this.createMissionSummary(missionId);
+                        missionCard.appendChild(summary);
+                    }
+                }
+            }
+        },
+        createMissionSummary(missionId) {
+            const summary = document.createElement('div');
+            summary.className = 'mission-summary';
+            
+            let content = '';
+            switch(missionId) {
+                case 'type1':
+                    content = `
+                        <div class="summary-title">Resumo da Missão: Hipersensibilidade Tipo I</div>
+                        <p>Você completou com sucesso uma simulação de reação alérgica mediada por IgE.</p>
+                        <ul class="mt-2 text-sm">
+                            <li>• <span class="font-bold">Sensibilização:</span> APC captura alérgeno e ativa células Th2</li>
+                            <li>• <span class="font-bold">Produção de IgE:</span> Plasmócitos produzem anticorpos IgE específicos</li>
+                            <li>• <span class="font-bold">Degranulação:</span> Reexposição ao alérgeno causa liberação de histamina</li>
+                        </ul>
+                        <p class="mt-2">Esta reação é a base de alergias como rinite, asma e anafilaxia.</p>
+                    `;
+                    break;
+                case 'type2':
+                    content = `
+                        <div class="summary-title">Resumo da Missão: Hipersensibilidade Tipo II</div>
+                        <p>Você completou com sucesso uma simulação de citotoxicidade mediada por anticorpos.</p>
+                        <ul class="mt-2 text-sm">
+                            <li>• <span class="font-bold">Ligação de anticorpos:</span> IgG ou IgM ligam-se a antígenos na superfície celular</li>
+                            <li>• <span class="font-bold">Fagocitose:</span> Macrófagos reconhecem e fagocitam células marcadas</li>
+                            <li>• <span class="font-bold">Ativação do complemento:</span> Formação do MAC causa lise celular</li>
+                        </ul>
+                        <p class="mt-2">Este mecanismo está envolvido em doenças como anemia hemolítica e pênfigo.</p>
+                    `;
+                    break;
+                case 'type3':
+                    content = `
+                        <div class="summary-title">Resumo da Missão: Hipersensibilidade Tipo III</div>
+                        <p>Você completou com sucesso uma simulação de vasculite por imunocomplexos.</p>
+                        <ul class="mt-2 text-sm">
+                            <li>• <span class="font-bold">Formação de imunocomplexos:</span> Antígenos e anticorpos formam complexos</li>
+                            <li>• <span class="font-bold">Deposição:</span> Complexos depositam-se em tecidos como vasos sanguíneos</li>
+                            <li>• <span class="font-bold">Inflamação:</span> Ativação do complemento recruta neutrófilos</li>
+                        </ul>
+                        <p class="mt-2">Este processo está envolvido em doenças como lúpus e artrite reumatoide.</p>
+                    `;
+                    break;
+                case 'type4':
+                    content = `
+                        <div class="summary-title">Resumo da Missão: Hipersensibilidade Tipo IV</div>
+                        <p>Você completou com sucesso uma simulação de resposta tardia mediada por células T.</p>
+                        <ul class="mt-2 text-sm">
+                            <li>• <span class="font-bold">Via CD4+:</span> Células T helper libertam citocinas inflamatórias</li>
+                            <li>• <span class="font-bold">Via CD8+:</span> Células T citotóxicas induzem apoptose</li>
+                        </ul>
+                        <p class="mt-2">Esta resposta está envolvida em dermatite de contacto e rejeição de transplantes.</p>
+                    `;
+                    break;
+            }
+            
+            summary.innerHTML = content;
+            return summary;
+        },
+        createExplosion(container, centerX, centerY, particles = 30, colors = ['#f43f5e', '#fb923c', '#facc15']) {
+            for (let i = 0; i < particles; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'explosion';
+                const size = 5 + Math.random() * 10;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.left = `${centerX}px`;
+                particle.style.top = `${centerY}px`;
+                
+                container.appendChild(particle);
+                
+                const angle = Math.random() * 2 * Math.PI;
+                const distance = 50 + Math.random() * 150;
+                const duration = 800 + Math.random() * 700;
+                
+                setTimeout(() => {
+                    particle.style.transition = `all ${duration}ms ease-out`;
+                    particle.style.transform = `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px)`;
+                    particle.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        if (particle.parentNode) {
+                            particle.parentNode.removeChild(particle);
+                        }
+                    }, duration);
+                }, 10);
+            }
+        },
+        createDamageEffect(container, width, height, duration = 2000) {
+            const damageOverlay = document.createElement('div');
+            damageOverlay.className = 'damage-effect';
+            damageOverlay.style.background = 'radial-gradient(circle, rgba(239,68,68,0.3) 0%, rgba(239,68,68,0) 70%)';
+            damageOverlay.style.opacity = '0';
+            
+            container.appendChild(damageOverlay);
+            
+            setTimeout(() => {
+                damageOverlay.style.transition = `opacity ${duration/2}ms ease-in-out`;
+                damageOverlay.style.opacity = '1';
+                
+                setTimeout(() => {
+                    damageOverlay.style.opacity = '0';
+                    setTimeout(() => {
+                        if (damageOverlay.parentNode) {
+                            damageOverlay.parentNode.removeChild(damageOverlay);
+                        }
+                    }, duration/2);
+                }, duration/2);
+            }, 10);
+        }
+    };
+
+    App.Simulations = {
+        init() {
+            this.Type1.init(); 
+            this.Type2.init(); 
+            this.Type3.init(); 
+            this.Type4.init();
+            this.Transplant.init(); 
+            this.Corticosteroid.init();
+        },
+
+        Type1: {
+            init() {
+                this.container = document.getElementById('sim1-container'); 
+                if (!this.container) return;
+                this.controls = document.getElementById('sim1-controls');
+                this.controls.addEventListener('click', e => {
+                    const action = e.target.dataset.action;
+                    if (action === 'restart') this.reset(); 
+                    if (action === 'sensitize') this.sensitize(); 
+                    if (action === 'degranulate') this.degranulate();
+                }); 
+                this.reset();
+            },
+            reset() {
+                this.container.innerHTML = '';
+                this.controls.querySelector('[data-action="sensitize"]').disabled = false; 
+                this.controls.querySelector('[data-action="degranulate"]').disabled = true;
+                
+                // Reset progress
+                document.getElementById('type1-progress').style.width = '0%';
+                document.getElementById('type1-step1').classList.remove('completed');
+                document.getElementById('type1-step1').innerHTML = '';
+                document.getElementById('type1-step2').classList.remove('completed');
+                document.getElementById('type1-step2').innerHTML = '';
+                document.getElementById('type1-step3').classList.remove('completed');
+                document.getElementById('type1-step3').innerHTML = '';
+                
+                // Remove mission complete status
+                const missionCard = document.getElementById('mission-type1');
+                if (missionCard) {
+                    missionCard.classList.remove('mission-complete');
+                    const status = missionCard.querySelector('.mission-status');
+                    if (status) status.remove();
+                    const summary = missionCard.querySelector('.mission-summary');
+                    if (summary) summary.remove();
+                }
+                
+                this.mastcell = App.SimUtils.createItem(this.container, { 
+                    id: 'sim1-mastcell', 
+                    classes: 'cell', 
+                    top: '35%', 
+                    left: '80%', 
+                    zIndex: 5, 
+                    styles: 'width:100px; height:100px; background-image: linear-gradient(to top right, #8b5cf6, #6366f1);', 
+                    tooltip: 'Mastócito: Célula central da alergia, carregada com grânulos de histamina.',
+                    tooltipClickHandler: () => this.showMastCellModal(),
+                    clickHandler: () => this.showMastCellModal()
+                });
+                
+                // Add hotspot para detalhes adicionais
+                const hotspot = App.SimUtils.createItem(this.mastcell, { 
+                    classes: 'hotspot', 
+                    top: '-5px', 
+                    left: '-5px',
+                    clickHandler: (e) => { e.stopPropagation(); this.showMastCellDetails(); }
+                });
+            },
+            sensitize() {
+                this.controls.querySelector('[data-action="sensitize"]').disabled = true;
+                App.SimUtils.updateProgress('type1', 1);
+                
+                const antigen = App.SimUtils.createItem(this.container, { 
+                    classes: 'cell', 
+                    top: '40%', 
+                    left: '5%', 
+                    zIndex: 2, 
+                    styles: 'width:20px; height:20px; background-color:#a3e635; border-radius:30%', 
+                    tooltip: 'Alérgeno: Substância que desencadeia a resposta alérgica',
+                    tooltipClickHandler: () => this.showAllergenModal(),
+                    clickHandler: () => this.showAllergenModal()
+                });
+                
+                const apc = App.SimUtils.createItem(this.container, { 
+                    classes: 'cell', 
+                    top: '35%', 
+                    left: '10%', 
+                    styles: 'width:80px; height:80px; background-image:linear-gradient(to top right, #f97316, #ef4444); border-radius:30%', 
+                    tooltip: 'Célula Apresentadora de Antígeno (APC): Captura e processa antígenos',
+                    tooltipClickHandler: () => this.showAPCModal(),
+                    clickHandler: () => this.showAPCModal()
+                });
+                
+                setTimeout(() => { 
+                    App.SimUtils.showLabel(this.container, '1. APC captura alérgeno', '5%', '10%'); 
+                    App.SimUtils.animateItem(antigen, { left: '13%' }); 
+                }, 100);
+                
+                setTimeout(() => App.SimUtils.animateItem(apc, { left: '25%' }), 900);
+                
+                setTimeout(() => {
+                    App.SimUtils.showLabel(this.container, '2. APC ativa Linfócito Th2', '5%', '35%');
+                    const tcell = App.SimUtils.createItem(this.container, { 
+                        classes: 'cell', 
+                        top: '38%', 
+                        left: '40%', 
+                        styles: 'width:70px; height:70px; background-image:linear-gradient(to top right, #ec4899, #d946ef); opacity:0;', 
+                        tooltip: 'Linfócito T Helper 2 (Th2): Ativa resposta contra parasitas e alergias',
+                        tooltipClickHandler: () => this.showTh2Modal(),
+                        clickHandler: () => this.showTh2Modal()
+                    }); 
+                    App.SimUtils.animateItem(tcell, { opacity: '1' });
+                    
+                    setTimeout(() => {
+                        App.SimUtils.showLabel(this.container, '3. Th2 ativa Linfócito B', '5%', '55%');
+                        const plasmaCell = App.SimUtils.createItem(this.container, { 
+                            classes: 'cell', 
+                            top: '36%', 
+                            left: '60%', 
+                            styles: 'width:80px; height:80px; background-image:linear-gradient(to top right, #10b981, #06b6d4); border-radius: 40% 60%; opacity:0;', 
+                            tooltip: 'Plasmócito: Linfócito B diferenciado que produz anticorpos',
+                            tooltipClickHandler: () => this.showPlasmaCellModal(),
+                            clickHandler: () => this.showPlasmaCellModal()
+                        }); 
+                        App.SimUtils.animateItem(plasmaCell, { opacity: '1' });
+                        
+                        setTimeout(() => {
+                            App.SimUtils.showLabel(this.container, '4. Plasmócito produz IgE', '30%', '68%');
+                            App.SimUtils.updateProgress('type1', 2);
+                            
+                            for (let i = 0; i < 7; i++) {
+                                const antibody = App.SimUtils.createItem(this.container, { 
+                                    classes: 'antibody', 
+                                    top: '40%', 
+                                    left: '65%', 
+                                    zIndex: 3, 
+                                    styles: 'width: 12px; height: 18px;', 
+                                    tooltip: 'Anticorpo IgE: Liga-se a mastócitos e basófilos',
+                                    tooltipClickHandler: () => this.showAntibodyModal('IgE'),
+                                    clickHandler: () => this.showAntibodyModal('IgE')
+                                }); 
+                                if(antibody) antibody.innerHTML = `<div style="position:relative;width:100%;height:100%"><div style="position:absolute; width:5px; height:10px; background-color:#38bdf8; border-radius:2px; top:0; left:0; transform:rotate(30deg);"></div><div style="position:absolute; width:5px; height:10px; background-color:#38bdf8; border-radius:2px; top:0; right:0; transform:rotate(-30deg);"></div></div>`;
+                                App.SimUtils.animateItem(antibody, { top: `calc(${this.mastcell.style.top} + ${Math.random() * 80 - 10}px)`, left: `calc(${this.mastcell.style.left} - 5px)` });
+                            }
+                            this.controls.querySelector('[data-action="degranulate"]').disabled = false;
+                        }, 1000);
+                    }, 1000);
+                }, 1800);
+            },
+            degranulate() {
+                this.controls.querySelector('[data-action="degranulate"]').disabled = true;
+                App.SimUtils.updateProgress('type1', 3);
+                
+                App.SimUtils.showLabel(this.container, '5. Reexposição ao alérgeno', '5%', '10%');
+                const antigen = App.SimUtils.createItem(this.container, { 
+                    classes: 'cell', 
+                    top: '40%', 
+                    left: '5%', 
+                    zIndex: 2, 
+                    styles: 'width:20px; height:20px; background-color:#a3e635; border-radius:30%', 
+                    tooltip: 'Alérgeno: Reexposição desencadeia a degranulação',
+                    tooltipClickHandler: () => this.showAllergenModal(),
+                    clickHandler: () => this.showAllergenModal()
+                }); 
+                App.SimUtils.animateItem(antigen, { top: '45%', left: `calc(${this.mastcell.style.left} + 40px)` }, 1500);
+                
+                setTimeout(() => {
+                    App.SimUtils.showLabel(this.container, '6. Degranulação do Mastócito!', '30%', '75%');
+                    
+                    // Efeito visual de explosão
+                    const containerRect = this.container.getBoundingClientRect();
+                    const mastCellRect = this.mastcell.getBoundingClientRect();
+                    const centerX = mastCellRect.left - containerRect.left + mastCellRect.width / 2;
+                    const centerY = mastCellRect.top - containerRect.top + mastCellRect.height / 2;
+                    
+                    App.SimUtils.createExplosion(this.container, centerX, centerY, 50, ['#f43f5e', '#fb923c', '#facc15', '#a78bfa']);
+                    App.SimUtils.createDamageEffect(this.container, this.container.clientWidth, this.container.clientHeight);
+                    
+                    // Animação do mastócito durante a degranulação
+                    App.SimUtils.animateItem(this.mastcell, { transform: 'scale(1.2)' }, 300);
+                    setTimeout(() => {
+                        App.SimUtils.animateItem(this.mastcell, { transform: 'scale(1)' }, 300);
+                    }, 300);
+                    
+                    for (let i = 0; i < 50; i++) {
+                        const granule = App.SimUtils.createItem(this.container, { 
+                            classes: 'granule', 
+                            top: this.mastcell.style.top, 
+                            left: this.mastcell.style.left, 
+                            styles: 'width:8px; height:8px; background-color:#f43f5e; border-radius:50%;', 
+                            tooltip: 'Histamina: Mediador inflamatório liberado na degranulação',
+                            tooltipClickHandler: () => this.showHistamineModal(),
+                            clickHandler: () => this.showHistamineModal()
+                        }); 
+                        const angle = Math.random() * 2 * Math.PI; 
+                        const distance = 50 + Math.random() * 150;
+                        App.SimUtils.animateItem(granule, { 
+                            top: `calc(${this.mastcell.style.top} + 50px + ${Math.sin(angle) * distance}px)`, 
+                            left: `calc(${this.mastcell.style.left} + 50px + ${Math.cos(angle) * distance}px)`, 
+                            opacity: 0, 
+                            transform: 'scale(0.5)' 
+                        }, 1000); 
+                        if(granule) setTimeout(() => granule.remove(), 1000);
+                    }
+                }, 1500);
+            },
+            showMastCellModal() { 
+                App.Modal.show("Mastócito", `
+                    <p class="text-slate-600 mb-4">O <span class="font-bold">mastócito</span> é uma célula central na alergia. A sua superfície é coberta por <span class="concept-link" data-concept="fcepsilonri">receptores de alta afinidade (FcεRI)</span> que ligam anticorpos <span class="concept-link" data-concept="ige">IgE</span>.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg flex items-center justify-center h-48">
+                        <div class="relative text-center">
+                            <div class="w-24 h-24 rounded-full bg-violet-400 relative mx-auto">
+                                <div class="absolute inset-0 rounded-full border-2 border-violet-600"></div>
+                                <div class="absolute -top-2 left-10 text-xs font-semibold text-blue-800 z-10">IgE</div>
+                                <div class="absolute -top-1 left-9 z-10" style="width: 12px; height: 18px; transform: rotate(-15deg);">
+                                    <div style="width:5px; height:10px; background-color:#38bdf8; border-radius:2px; position:absolute; top:0; left:0; transform:rotate(30deg);"></div>
+                                    <div style="width:5px; height:10px; background-color:#38bdf8; border-radius:2px; position:absolute; top:0; right:0; transform:rotate(-30deg);"></div>
+                                </div>
+                                <div class="absolute top-8 left-8 w-8 h-4 bg-violet-600 rounded-b-full border-2 border-white z-10"></div>
+                                <div class="absolute top-10 left-8 text-xs font-semibold text-white z-10">FcεRI</div>
+                                <div class="absolute bottom-4 left-4 w-16 h-16 bg-violet-300 rounded-full flex items-center justify-center text-xs text-violet-800">Grânulos</div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 mt-4">Quando um <span class="concept-link" data-concept="alergenos">alérgeno</span> se liga a múltiplos anticorpos IgE, ele faz uma "ponte" entre os receptores, ativando o mastócito para libertar <span class="concept-link" data-concept="histamina">histamina</span> e outros mediadores inflamatórios.</p>
+                `); 
+            },
+            showMastCellDetails() {
+                App.Modal.show("Detalhes do Mastócito", `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">mastócitos</span> são células do sistema imune residentes em tecidos, especialmente na pele, mucosas e ao redor de vasos sanguíneos.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Características dos mastócitos:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li>Originam-se de precursores na medula óssea</li>
+                            <li>Amadurecem nos tecidos onde residem</li>
+                            <li>Contêm grânulos com mediadores pré-formados</li>
+                            <li>Expressam receptores FcεRI de alta afinidade para IgE</li>
+                            <li>Participam na defesa contra parasitas e na alergia</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Além da <span class="concept-link" data-concept="histamina">histamina</span>, os mastócitos liberam heparina, triptase, quimase e diversos mediadores lipidicos recém-sintetizados como <span class="font-bold">leucotrienos</span> e <span class="font-bold">prostaglandinas</span>.</p>
+                `);
+            },
+            showAllergenModal() {
+                App.Modal.show("Alérgenos", `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">alérgenos</span> são antígenos geralmente inofensivos que desencadeiam respostas imunes exageradas em indivíduos sensibilizados.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Exemplos comuns de alérgenos:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><span class="font-bold">Inalantes:</span> Pólen, ácaros, epitélio de animais</li>
+                            <li><span class="font-bold">Alimentares:</span> Amendoim, marisco, leite, ovos</li>
+                            <li><span class="font-bold">Medicamentos:</span> Penicilina, aspirina</li>
+                            <li><span class="font-bold">Insetos:</span> Veneno de abelhas, vespas</li>
+                            <li><span class="font-bold">Contactantes:</span> Látex, níquel</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Os alérgenos são tipicamente proteínas ou glicoproteínas que podem ser inalados, ingeridos, injetados ou contactados com a pele.</p>
+                `);
+            },
+            showAPCModal() {
+                App.Modal.show("Células Apresentadoras de Antígeno (APC)", `
+                    <p class="text-slate-600 mb-4">As <span class="font-bold">células apresentadoras de antígeno (APC)</span> processam antígenos e apresentam fragmentos peptídicos às células T, iniciando a resposta imune adaptativa.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Principais tipos de APC:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><span class="font-bold">Células dendríticas:</span> As APC mais eficientes, presentes em tecidos</li>
+                            <li><span class="font-bold">Macrófagos:</span> Fagocitam patógenos e apresentam antígenos</li>
+                            <li><span class="font-bold">Linfócitos B:</span> Apresentam antígenos específicos às células T</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">As APC expressam moléculas <span class="font-bold">MHC de classe II</span> que apresentam peptídeos antigênicos às células T CD4+ (helper).</p>
+                `);
+            },
+            showTh2Modal() {
+                App.Modal.show("Linfócitos T Helper 2 (Th2)", `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">linfócitos T helper 2 (Th2)</span> são um subtipo de células T CD4+ que coordenam a resposta imune contra parasitas e estão envolvidos em respostas alérgicas.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Funções das células Th2:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li>Produção de citocinas (IL-4, IL-5, IL-13)</li>
+                            <li>Ativação de linfócitos B para produção de anticorpos</li>
+                            <li>Recrutamento e ativação de eosinófilos</li>
+                            <li>Indução de switching para IgE em linfócitos B</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Em alergias, as células Th2 são ativadas de forma inadequada por alérgenos inofensivos, levando à produção de <span class="concept-link" data-concept="ige">IgE</span>.</p>
+                `);
+            },
+            showPlasmaCellModal() {
+                App.Modal.show("Plasmócitos", `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">plasmócitos</span> são linfócitos B diferenciados que produzem grandes quantidades de anticorpos específicos.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg flex items-center justify-center h-32">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-blue-200 rounded-full flex items-center justify-center mx-auto mb-2">
+                                <div class="w-8 h-8 bg-blue-400 rounded-full"></div>
+                            </div>
+                            <p class="text-sm font-semibold">Plasmócito</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 mt-4">Os plasmócitos têm um citoplasma amplo com retículo endoplasmático rugoso bem desenvolvido para a síntese de proteínas (anticorpos). Eles são gerados nos centros germinativos dos gânglios linfáticos após ativação dos linfócitos B.</p>
+                `);
+            },
+            showAntibodyModal(type) {
+                App.Modal.show(`Anticorpo ${type}`, `
+                    <p class="text-slate-600 mb-4">Os <span class="font-bold">anticorpos</span> são proteínas em forma de Y produzidas por linfócitos B. A região Fab liga-se ao antígeno, enquanto a região Fc interage com outras células imunes.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg flex items-center justify-center text-center">
+                        <div class="text-sm font-semibold">
+                            <div class="flex items-center justify-center mb-2">
+                                <div class="w-4 h-8 bg-blue-500 rounded-t-lg mx-1"></div>
+                                <div class="w-4 h-8 bg-blue-500 rounded-t-lg mx-1"></div>
+                                <div class="text-xs">Região Fab (liga ao antígeno)</div>
+                            </div>
+                            <div class="w-4 h-12 bg-blue-700 rounded-b-lg mx-auto">
+                                <div class="text-xs text-white pt-1">Região Fc</div>
+                            </div>
+                            <div class="text-xs mt-1">Região Fc (liga a receptores)</div>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 mt-4">O anticorpo <span class="font-bold">${type}</span> tem particular afinidade pelos receptores <span class="concept-link" data-concept="fcepsilonri">FcεRI</span> nos mastócitos e basófilos, sendo fundamental nas reações alérgicas.</p>
+                `);
+            },
+            showHistamineModal() {
+                App.Modal.show("Histamina", `
+                    <p class="text-slate-600 mb-4">A <span class="font-bold">histamina</span> é um importante mediador químico armazenado em grânulos de <span class="concept-link" data-concept="mastocito">mastócitos</span> e <span class="concept-link" data-concept="basofilo">basófilos</span>, liberado durante reações alérgicas.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Efeitos da histamina:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><span class="font-bold">Vasodilatação:</span> Aumento do fluxo sanguíneo, causando vermelhidão</li>
+                            <li><span class="font-bold">Aumento da permeabilidade vascular:</span> Extravasamento de fluidos, causando edema (inchaço)</li>
+                            <li><span class="font-bold">Contração da musculatura lisa brônquica:</span> Dificuldade respiratória</li>
+                            <li><span class="font-bold">Prurido (coceira):</span> Ativação de terminações nervosas</li>
+                            <li><span class="font-bold">Secreção de muco:</span> Aumento na produção de secreções</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Estes efeitos são responsáveis pelos sintomas típicos de alergias como espirros, coceira, vermelhidão, inchaço e dificuldade respiratória.</p>
+                `);
+            }
+        },
+        
+        Type2: {
+            init() {
+                this.container = document.getElementById('sim2-container'); 
+                if (!this.container) return;
+                this.controls = document.getElementById('sim2-controls');
+                this.controls.addEventListener('click', e => {
+                    const action = e.target.dataset.action;
+                    if (action === 'restart') this.reset(); 
+                    if (action === 'ab') this.addAntibodies();
+                    if (action === 'phago') this.activatePhagocytosis(); 
+                    if (action === 'comp') this.activateComplement();
+                }); 
+                this.reset();
+            },
+            reset() {
+                this.container.innerHTML = '';
+                this.controls.querySelector('[data-action="ab"]').disabled = false; 
+                this.controls.querySelector('[data-action="phago"]').disabled = true; 
+                this.controls.querySelector('[data-action="comp"]').disabled = true;
+                
+                // Reset progress
+                document.getElementById('type2-progress').style.width = '0%';
+                document.getElementById('type2-step1').classList.remove('completed');
+                document.getElementById('type2-step1').innerHTML = '';
+                document.getElementById('type2-step2').classList.remove('completed');
+                document.getElementById('type2-step2').innerHTML = '';
+                document.getElementById('type2-step3').classList.remove('completed');
+                document.getElementById('type2-step3').innerHTML = '';
+                
+                // Remove mission complete status
+                const missionCard = document.getElementById('mission-type2');
+                if (missionCard) {
+                    missionCard.classList.remove('mission-complete');
+                    const status = missionCard.querySelector('.mission-status');
+                    if (status) status.remove();
+                    const summary = missionCard.querySelector('.mission-summary');
+                    if (summary) summary.remove();
+                }
+                
+                this.target1 = App.SimUtils.createItem(this.container, { 
+                    classes: 'cell', 
+                    top: '20%', 
+                    left: '25%', 
+                    styles: 'width:70px;height:70px;background-image:linear-gradient(to top right, #64748b, #475569);', 
+                    tooltip: 'Célula Alvo (ex: Hemácia)',
+                    clickHandler: () => this.showTargetCellModal()
+                });
+                this.target2 = App.SimUtils.createItem(this.container, { 
+                    classes: 'cell', 
+                    top: '60%', 
+                    left: '30%', 
+                    styles: 'width:70px;height:70px;background-image:linear-gradient(to top right, #64748b, #475569);', 
+                    tooltip: 'Célula Alvo',
+                    clickHandler: () => this.showTargetCellModal()
+                });
+            },
+            addAntibodies() {
+                this.controls.querySelector('[data-action="ab"]').disabled = true;
+                App.SimUtils.updateProgress('type2', 1);
+                
+                [this.target1, this.target2].forEach(target => {
+                    for (let i = 0; i < 5; i++) {
+                        const ab = App.SimUtils.createItem(this.container, { 
+                            classes: 'antibody', 
+                            top: '50%', 
+                            left: '5%', 
+                            zIndex: 3, 
+                            styles: 'width: 12px; height: 18px;', 
+                            tooltip: 'Anticorpo (IgG/IgM)',
+                            clickHandler: () => this.showAntibodyModal('IgG')
+                        }); 
+                        if(ab) ab.innerHTML = `<div style="position:relative;width:100%;height:100%"><div style="position:absolute; width:5px; height:10px; background-color:#10b981; border-radius:2px; top:0; left:0; transform:rotate(30deg);"></div><div style="position:absolute; width:5px; height:10px; background-color:#10b981; border-radius:2px; top:0; right:0; transform:rotate(-30deg);"></div></div>`;
+                        App.SimUtils.animateItem(ab, { top: `calc(${target.style.top} + ${Math.random() * 50}px)`, left: `calc(${target.style.left} + ${Math.random() * 50}px)` });
+                    }
+                });
+                
+                const hotspot = App.SimUtils.createItem(this.target1, { 
+                    classes: 'hotspot', 
+                    top: '-5px', 
+                    left: '-5px',
+                    clickHandler: (e) => { e.stopPropagation(); this.showAntibodyModal('IgG'); }
+                });
+                
+                this.controls.querySelector('[data-action="phago"]').disabled = false; 
+                this.controls.querySelector('[data-action="comp"]').disabled = false;
+            },
+            activatePhagocytosis() {
+                if (!this.target1 || !this.target1.parentElement) return; 
+                this.controls.querySelector('[data-action="phago"]').disabled = true;
+                App.SimUtils.updateProgress('type2', 2);
+                
+                const phago = App.SimUtils.createItem(this.container, { 
+                    classes: 'cell', 
+                    top: '30%', 
+                    left: '80%', 
+                    styles: 'width:90px; height:90px; background-image:linear-gradient(to top right, #facc15, #eab308); border-radius:40% 60%;', 
+                    tooltip: 'Fagócito (ex: Macrófago)',
+                    clickHandler: () => this.showPhagocyteModal()
+                });
+                App.SimUtils.animateItem(phago, { top: this.target1.style.top, left: this.target1.style.left });
+                setTimeout(() => { 
+                    App.SimUtils.animateItem(this.target1, { opacity: '0', transform: 'scale(0)' }); 
+                    App.SimUtils.animateItem(phago, { transform: 'scale(1.1)' }); 
+                    App.SimUtils.showLabel(this.container, 'Fagocitose!', '20%', '25%'); 
+                    
+                    // Efeito visual de destruição
+                    const containerRect = this.container.getBoundingClientRect();
+                    const targetRect = this.target1.getBoundingClientRect();
+                    const centerX = targetRect.left - containerRect.left + targetRect.width / 2;
+                    const centerY = targetRect.top - containerRect.top + targetRect.height / 2;
+                    
+                    App.SimUtils.createExplosion(this.container, centerX, centerY, 20, ['#facc15', '#eab308', '#f97316']);
+                }, 800);
+            },
+            activateComplement() {
+                if (!this.target2 || !this.target2.parentElement) return; 
+                this.controls.querySelector('[data-action="comp"]').disabled = true;
+                App.SimUtils.updateProgress('type2', 3);
+                
+                const hotspot = App.SimUtils.createItem(this.target2, { 
+                    classes: 'hotspot', 
+                    top: '50%', 
+                    left: '50%', 
+                    styles: 'transform: translate(-50%, -50%);',
+                    clickHandler: (e) => { e.stopPropagation(); this.showComplementModal(); }
+                });
+                
+                for (let i = 0; i < 8; i++) {
+                    const comp = App.SimUtils.createItem(this.container, { 
+                        classes: 'complement', 
+                        top: '50%', 
+                        left: '5%', 
+                        zIndex: 2, 
+                        styles: 'width:12px; height:12px; background-color:#0891b2; clip-path:polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);', 
+                        tooltip: 'Proteína do Complemento',
+                        clickHandler: () => this.showComplementModal()
+                    });
+                    const angle = (i / 8) * 2 * Math.PI;
+                    App.SimUtils.animateItem(comp, { top: `calc(${this.target2.style.top} + 30px + ${Math.sin(angle) * 35}px)`, left: `calc(${this.target2.style.left} + 30px + ${Math.cos(angle) * 35}px)` });
+                }
+                setTimeout(() => { 
+                    App.SimUtils.animateItem(this.target2, { filter: 'blur(5px)', opacity: '0.5' }); 
+                    if(this.target2) this.target2.style.backgroundImage = 'linear-gradient(to top right, #f87171, #ef4444)'; 
+                    App.SimUtils.showLabel(this.container, 'Lise Celular!', '60%', '30%'); 
+                    
+                    // Efeito visual de lise
+                    const containerRect = this.container.getBoundingClientRect();
+                    const targetRect = this.target2.getBoundingClientRect();
+                    const centerX = targetRect.left - containerRect.left + targetRect.width / 2;
+                    const centerY = targetRect.top - containerRect.top + targetRect.height / 2;
+                    
+                    App.SimUtils.createExplosion(this.container, centerX, centerY, 30, ['#0891b2', '#0ea5e9', '#38bdf8']);
+                    App.SimUtils.createDamageEffect(this.container, this.container.clientWidth, this.container.clientHeight);
+                }, 800);
+            },
+            showAntibodyModal(type) { 
+                App.Modal.show(`Anticorpo ${type}`, `
+                    <p class="text-slate-600 mb-4">Anticorpos são proteínas em forma de Y. A região Fab liga-se ao antígeno, enquanto a região Fc interage com outras células imunes.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg flex items-center justify-center text-center">
+                        <div class="text-sm font-semibold">
+                            <div class="flex items-center justify-center mb-2">
+                                <div class="w-4 h-8 bg-green-500 rounded-t-lg mx-1"></div>
+                                <div class="w-4 h-8 bg-green-500 rounded-t-lg mx-1"></div>
+                                <div class="text-xs">Região Fab (liga ao antígeno)</div>
+                            </div>
+                            <div class="w-4 h-12 bg-green-700 rounded-b-lg mx-auto">
+                                <div class="text-xs text-white pt-1">Região Fc</div>
+                            </div>
+                            <div class="text-xs mt-1">Região Fc (liga a receptores)</div>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 mt-4">Na hipersensibilidade tipo II, os anticorpos ${type} ligam-se a antígenos na superfície de células próprias, marcando-as para destruição por fagócitos ou ativação do complemento.</p>
+                `); 
+            },
+            showComplementModal() { 
+                App.Modal.show("Cascata do Complemento", `
+                    <p class="text-slate-600 mb-4">O sistema complemento é uma cascata de proteínas que, uma vez ativada (pela via clássica, via anticorpos), culmina na formação do MAC (Complexo de Ataque à Membrana).</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold text-center mb-2">Complexo de Ataque à Membrana (MAC)</h4>
+                        <div class="w-48 h-24 bg-gray-400 rounded-lg mx-auto my-2 relative">
+                            <div class="absolute w-12 h-12 bg-cyan-600 rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-4 border-white"></div>
+                            <div class="font-bold text-white text-lg absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">Poro</div>
+                            <span class="absolute top-0 left-2 text-sm text-white">Membrana Celular</span>
+                        </div>
+                        <p class="text-sm mt-2">O MAC forma um poro na membrana da célula-alvo, levando a um influxo descontrolado de água e iões, o que causa a lise (explosão) da célula.</p>
+                    </div>
+                    <div class="mt-4">
+                        <h4 class="font-bold mb-2">Vias de ativação do complemento:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Via clássica:</strong> Ativada por complexos antígeno-anticorpo</li>
+                            <li><strong>Via alternativa:</strong> Ativação espontânea na superfície de patógenos</li>
+                            <li><strong>Via das lectinas:</strong> Ativada por lectinas que reconhecem carboidratos microbianos</li>
+                        </ul>
+                    </div>
+                `); 
+            },
+            showTargetCellModal() {
+                App.Modal.show("Células-Alvo na Hipersensibilidade Tipo II", `
+                    <p class="text-slate-600 mb-4">Na hipersensibilidade tipo II, as células-alvo são células do próprio organismo que expressam antígenos reconhecidos por autoanticorpos.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Exemplos de doenças por hipersensibilidade tipo II:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Anemia hemolítica autoimune:</strong> Anticorpos contra hemácias</li>
+                            <li><strong>Pênfigo vulgar:</strong> Anticorpos contra desmogleínas na pele</li>
+                            <li><strong>Doença de Graves:</strong> Anticorpos contra receptor de TSH</li>
+                            <li><strong>Miastenia gravis:</strong> Anticorpos contra receptor de acetilcolina</li>
+                            <li><strong>Reações transfusionais:</strong> Anticorpos contra antígenos de grupos sanguíneos</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">A destruição das células-alvo pode ocorrer por fagocitose, lise pelo complemento ou citotoxicidade celular dependente de anticorpos (ADCC).</p>
+                `);
+            },
+            showPhagocyteModal() {
+                App.Modal.show("Fagócitos", `
+                    <p class="text-slate-600 mb-4">Fagócitos são células do sistema imune que ingerem e destroem partículas, incluindo células marcadas por anticorpos.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Principais tipos de fagócitos:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Neutrófilos:</strong> Fagócitos mais abundantes no sangue, primeira linha de defesa</li>
+                            <li><strong>Macrófagos:</strong> Derivados de monócitos, presentes nos tecidos</li>
+                            <li><strong>Células dendríticas:</strong> APC especializadas</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Os fagócitos reconhecem células marcadas por anticorpos através de receptores Fc que se ligam à região Fc dos anticorpos. Este processo é chamado de opsonização.</p>
+                `);
+            }
+        },
+        
+        Type3: {
+             init() {
+                this.container = document.getElementById('sim3-container'); 
+                if (!this.container) return;
+                this.controls = document.getElementById('sim3-controls');
+                this.controls.addEventListener('click', e => {
+                    const action = e.target.dataset.action;
+                    if (action === 'restart') this.reset(); 
+                    if (action === 'complex') this.formComplexes();
+                    if (action === 'deposit') this.depositComplexes(); 
+                    if (action === 'inflame') this.startInflammation();
+                }); 
+                this.reset();
+            },
+            reset(){
+                this.container.innerHTML = `<div class="w-full h-16 bg-red-100 border-y-4 border-red-300 relative"><div class="text-xs font-semibold absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-red-800">Parede do Vaso Sanguíneo</div></div>`;
+                this.controls.querySelector('[data-action="complex"]').disabled = false; 
+                this.controls.querySelector('[data-action="deposit"]').disabled = true; 
+                this.controls.querySelector('[data-action="inflame"]').disabled = true;
+                
+                // Reset progress
+                document.getElementById('type3-progress').style.width = '0%';
+                document.getElementById('type3-step1').classList.remove('completed');
+                document.getElementById('type3-step1').innerHTML = '';
+                document.getElementById('type3-step2').classList.remove('completed');
+                document.getElementById('type3-step2').innerHTML = '';
+                document.getElementById('type3-step3').classList.remove('completed');
+                document.getElementById('type3-step3').innerHTML = '';
+                
+                // Remove mission complete status
+                const missionCard = document.getElementById('mission-type3');
+                if (missionCard) {
+                    missionCard.classList.remove('mission-complete');
+                    const status = missionCard.querySelector('.mission-status');
+                    if (status) status.remove();
+                    const summary = missionCard.querySelector('.mission-summary');
+                    if (summary) summary.remove();
+                }
+            },
+            formComplexes() {
+                this.controls.querySelector('[data-action="complex"]').disabled = true;
+                App.SimUtils.updateProgress('type3', 1);
+                
+                App.SimUtils.showLabel(this.container, '1. Formação de imunocomplexos', '10%', '50%');
+                for (let i=0; i<10; i++){
+                    const antigen = App.SimUtils.createItem(this.container, { 
+                        classes: 'cell', 
+                        top: '20%', 
+                        left: `${10+i*8}%`, 
+                        styles: 'width:12px;height:12px;background-color:#a3e635;border-radius:30%;', 
+                        tooltip: 'Antígeno Solúvel',
+                        clickHandler: () => this.showAntigenModal()
+                    });
+                    const antibody = App.SimUtils.createItem(this.container, { 
+                        classes: 'antibody', 
+                        top: '18%', 
+                        left: `${11+i*8}%`, 
+                        styles: 'width:12px;height:18px;', 
+                        tooltip: 'Anticorpo (IgG)',
+                        clickHandler: () => this.showAntibodyModal('IgG')
+                    });
+                    if(antibody) antibody.innerHTML = `<div style="position:relative;width:100%;height:100%"><div style="position:absolute; width:5px; height:10px; background-color:#10b981; border-radius:2px; top:0; left:0; transform:rotate(30deg);"></div><div style="position:absolute; width:5px; height:10px; background-color:#10b981; border-radius:2px; top:0; right:0; transform:rotate(-30deg);"></div></div>`;
+                }
+                this.controls.querySelector('[data-action="deposit"]').disabled = false;
+            },
+            depositComplexes() {
+                this.controls.querySelector('[data-action="deposit"]').disabled = true;
+                App.SimUtils.updateProgress('type3', 2);
+                
+                App.SimUtils.showLabel(this.container, '2. Deposição nos tecidos', '30%', '50%');
+                const complexes = this.container.querySelectorAll('.sim-item');
+                complexes.forEach(c => App.SimUtils.animateItem(c, { top: '45%' }));
+                this.controls.querySelector('[data-action="inflame"]').disabled = false;
+            },
+            startInflammation() {
+                this.controls.querySelector('[data-action="inflame"]').disabled = true;
+                App.SimUtils.updateProgress('type3', 3);
+                
+                App.SimUtils.showLabel(this.container, '3. Ativação do complemento e recrutamento de neutrófilos', '55%', '50%');
+                const neutrophil = App.SimUtils.createItem(this.container, { 
+                    classes: 'cell', 
+                    top: '80%', 
+                    left: '10%', 
+                    styles: 'width:80px;height:80px;background-image:linear-gradient(to top right, #facc15, #eab308);border-radius:50%;', 
+                    tooltip: 'Neutrófilo',
+                    clickHandler: () => this.showNeutrophilModal()
+                });
+                App.SimUtils.animateItem(neutrophil, { left: '45%' });
+                setTimeout(() => {
+                    App.SimUtils.showLabel(this.container, '4. Libertação de enzimas e dano tecidular!', '70%', '50%');
+                    
+                    // Efeito visual de inflamação
+                    App.SimUtils.createDamageEffect(this.container, this.container.clientWidth, this.container.clientHeight);
+                    
+                    for (let i=0; i<20; i++) {
+                        const enzyme = App.SimUtils.createItem(this.container, { 
+                            classes: 'enzyme', 
+                            top: '55%', 
+                            left: '55%', 
+                            styles: 'width:6px;height:6px;background-color:#fb923c;border-radius:50%;', 
+                            tooltip: 'Enzima Lítica',
+                            clickHandler: () => this.showEnzymeModal()
+                        });
+                        App.SimUtils.animateItem(enzyme, { top: '48%', left: `${45 + Math.random() * 10}%`, opacity: 0 });
+                        if(enzyme) setTimeout(() => enzyme.remove(), 800);
+                    }
+                    
+                    // Efeito visual adicional - vaso danificado
+                    const vessel = this.container.querySelector('div');
+                    if (vessel) {
+                        vessel.style.background = 'linear-gradient(to right, #fecaca, #fca5a5)';
+                        vessel.style.borderColor = '#ef4444';
+                    }
+                }, 800);
+            },
+            showAntigenModal() {
+                App.Modal.show("Antígenos Solúveis", `
+                    <p class="text-slate-600 mb-4">Na hipersensibilidade tipo III, os antígenos são solúveis e circulam no sangue, formando complexos com anticorpos.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Fontes de antígenos em doenças por imunocomplexos:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Infecções persistentes:</strong> Hepatite B, endocardite bacteriana</li>
+                            <li><strong>Autoimunidade:</strong> Antígenos próprios (DNA, IgG)</li>
+                            <li><strong>Exposição ambiental:</strong> Esporos de fungos, proteínas inaladas</li>
+                            <li><strong>Fármacos:</strong> Penicilina, sulfonamidas</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">O tamanho dos imunocomplexos é crucial - complexos muito pequenos ou muito grandes são removidos eficientemente, mas complexos de tamanho intermediário tendem a depositar-se nos tecidos.</p>
+                `);
+            },
+            showNeutrophilModal() {
+                App.Modal.show("Neutrófilos", `
+                    <p class="text-slate-600 mb-4">Os neutrófilos são os glóbulos brancos mais abundantes no sangue e são recrutados para locais de inflamação, onde fagocitam patógenos e libertam enzimas líticas.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Características dos neutrófilos:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li>Primeira linha de defesa contra infecções</li>
+                            <li>Vida curta (6-8 horas no sangue, 1-2 dias nos tecidos)</li>
+                            <li>Núcleo multilobulado (2-5 lóbulos)</li>
+                            <li>Grânulos contendo enzimas líticas e proteínas antimicrobianas</li>
+                            <li>Capacidade de formar NETs (armadilhas extracelulares de neutrófilos)</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Na hipersensibilidade tipo III, os neutrófilos são recrutados pelos produtos do complemento (C5a) e tentam fagocitar os imunocomplexos depositados, libertando enzimas que causam dano tecidual.</p>
+                `);
+            },
+            showEnzymeModal() {
+                App.Modal.show("Enzimas Líticas", `
+                    <p class="text-slate-600 mb-4">Os neutrófilos contêm vários tipos de grânulos com enzimas que são libertadas durante a fagocitose ou em resposta a estímulos inflamatórios.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Principais enzimas dos neutrófilos:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Elastase:</strong> Degrada elastina e outras proteínas da matriz extracelular</li>
+                            <li><strong>Colagenase:</strong> Degrada colágeno</li>
+                            <li><strong>Mieloperoxidase:</strong> Produz espécies reativas de oxigênio</li>
+                            <li><strong>Lisozima:</strong> Degrada paredes celulares bacterianas</li>
+                            <li><strong>Proteases:</strong> Degradam várias proteínas</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">A libertação descontrolada destas enzimas pelos neutrófilos nos locais de deposição de imunocomplexos causa dano tecidual significativo, característico de doenças como vasculite e glomerulonefrite.</p>
+                `);
+            }
+        },
+        
+        Type4: {
+            init() {
+                this.container = document.getElementById('sim4-container'); 
+                if (!this.container) return;
+                this.controls = document.getElementById('sim4-controls');
+                this.controls.addEventListener('click', e => { 
+                    const action = e.target.dataset.action;
+                    if (action === 'restart') this.reset(); 
+                    if (action === 'cd4') this.activateCD4();
+                    if (action === 'cd8') this.activateCD8();
+                });
+                this.reset();
+            },
+            reset() {
+                this.container.innerHTML = `
+                    <div class="border-r pr-4 flex flex-col items-center justify-center text-center">
+                        <h4 class="font-bold mb-4">Via T CD4+ (Inflamação)</h4>
+                        <div class="relative w-full h-64" id="sim4-cd4-area"></div>
+                        <button class="action-button mt-4 py-2 px-4 rounded-lg font-semibold" data-action="cd4">Ativar Via CD4+</button>
+                    </div>
+                    <div class="flex flex-col items-center justify-center text-center">
+                        <h4 class="font-bold mb-4">Via T CD8+ (Citotoxicidade)</h4>
+                        <div class="relative w-full h-64" id="sim4-cd8-area"></div>
+                        <button class="action-button mt-4 py-2 px-4 rounded-lg font-semibold" data-action="cd8">Ativar Via CD8+</button>
+                    </div>
+                `;
+                this.cd4Area = document.getElementById('sim4-cd4-area');
+                this.cd8Area = document.getElementById('sim4-cd8-area');
+                this.container.querySelector('[data-action="cd4"]').addEventListener('click', () => this.activateCD4());
+                this.container.querySelector('[data-action="cd8"]').addEventListener('click', () => this.activateCD8());
+                
+                // Reset progress
+                document.getElementById('type4-progress').style.width = '0%';
+                document.getElementById('type4-step1').classList.remove('completed');
+                document.getElementById('type4-step1').innerHTML = '';
+                document.getElementById('type4-step2').classList.remove('completed');
+                document.getElementById('type4-step2').innerHTML = '';
+                
+                // Remove mission complete status
+                const missionCard = document.getElementById('mission-type4');
+                if (missionCard) {
+                    missionCard.classList.remove('mission-complete');
+                    const status = missionCard.querySelector('.mission-status');
+                    if (status) status.remove();
+                    const summary = missionCard.querySelector('.mission-summary');
+                    if (summary) summary.remove();
+                }
+                
+                this.setupCD4(); 
+                this.setupCD8();
+            },
+            setupCD4() {
+                this.apc = App.SimUtils.createItem(this.cd4Area, { 
+                    classes: 'cell', 
+                    top: '15%', 
+                    left: '35%', 
+                    styles: 'width:80px;height:80px;background-image:linear-gradient(to top right, #f97316, #ef4444);border-radius:30%;', 
+                    tooltip: 'APC',
+                    clickHandler: () => this.showAPCModal()
+                });
+                this.tcell_cd4 = App.SimUtils.createItem(this.cd4Area, { 
+                    classes: 'cell', 
+                    top: '60%', 
+                    left: '35%', 
+                    styles: 'width:70px;height:70px;background-image:linear-gradient(to top right, #ec4899, #d946ef);', 
+                    tooltip: 'Linfócito T CD4+',
+                    clickHandler: () => this.showCD4Modal()
+                });
+                const hotspot = App.SimUtils.createItem(this.apc, { 
+                    classes: 'hotspot', 
+                    top: '50%', 
+                    left: '85%',
+                    clickHandler: (e) => { e.stopPropagation(); this.showTCRModal('II'); }
+                });
+            },
+            setupCD8() {
+                this.target = App.SimUtils.createItem(this.cd8Area, { 
+                    classes: 'cell', 
+                    top: '15%', 
+                    left: '35%', 
+                    styles: 'width:70px;height:70px;background-image:linear-gradient(to top right, #64748b, #475569);', 
+                    tooltip: 'Célula Alvo (ex: infectada por vírus)',
+                    clickHandler: () => this.showTargetCellModal()
+                });
+                this.tcell_cd8 = App.SimUtils.createItem(this.cd8Area, { 
+                    classes: 'cell', 
+                    top: '60%', 
+                    left: '35%', 
+                    styles: 'width:70px;height:70px;background-image:linear-gradient(to top right, #d946ef, #a855f7);', 
+                    tooltip: 'Linfócito T CD8+ (Citotóxico)',
+                    clickHandler: () => this.showCD8Modal()
+                });
+                const hotspot = App.SimUtils.createItem(this.tcell_cd8, { 
+                    classes: 'hotspot', 
+                    top: '-10px', 
+                    left: '40%',
+                    clickHandler: (e) => { e.stopPropagation(); this.showTCRModal('I'); }
+                });
+            },
+            activateCD4() {
+                this.container.querySelector('[data-action="cd4"]').disabled = true;
+                App.SimUtils.updateProgress('type4', 1);
+                
+                App.SimUtils.animateItem(this.apc, { top: '35%' }); 
+                App.SimUtils.animateItem(this.tcell_cd4, { top: '45%' });
+                setTimeout(() => {
+                    App.SimUtils.showLabel(this.cd4Area, 'Libertação de Citocinas!', '5%', '50%');
+                    for(let i=0; i<15; i++){
+                        const c = App.SimUtils.createItem(this.cd4Area, { 
+                            classes: 'cytokine', 
+                            top: '45%', 
+                            left: '50%', 
+                            styles: 'width:8px;height:8px;background-color:#f472b6;border-radius:50%;', 
+                            tooltip: 'Citocina (ex: IFN-γ)',
+                            clickHandler: () => this.showCytokineModal()
+                        });
+                        App.SimUtils.animateItem(c, { top: `${Math.random()*100}%`, left: `${Math.random()*100}%`, opacity: 0 }); 
+                        if(c) setTimeout(() => c.remove(), 800);
+                    }
+                    
+                    // Efeito visual de inflamação
+                    App.SimUtils.createDamageEffect(this.cd4Area, this.cd4Area.clientWidth, this.cd4Area.clientHeight);
+                }, 800);
+            },
+            activateCD8() {
+                this.container.querySelector('[data-action="cd8"]').disabled = true;
+                App.SimUtils.updateProgress('type4', 2);
+                
+                App.SimUtils.animateItem(this.tcell_cd8, { top: '30%' });
+                setTimeout(() => { 
+                    App.SimUtils.showLabel(this.cd8Area, 'Morte celular programada (apoptose)!', '5%', '50%'); 
+                    App.SimUtils.animateItem(this.target, { opacity: 0, transform: 'rotate(90deg) scale(0.5)' });
+                    
+                    // Efeito visual de destruição
+                    const containerRect = this.cd8Area.getBoundingClientRect();
+                    const targetRect = this.target.getBoundingClientRect();
+                    const centerX = targetRect.left - containerRect.left + targetRect.width / 2;
+                    const centerY = targetRect.top - containerRect.top + targetRect.height / 2;
+                    
+                    App.SimUtils.createExplosion(this.cd8Area, centerX, centerY, 25, ['#d946ef', '#a855f7', '#7e22ce']);
+                }, 800);
+            },
+            showTCRModal(mhcClass) { 
+                App.Modal.show("Interação Célula T - APC", `
+                    <p class="text-slate-600 mb-4">O receptor da célula T (TCR) reconhece um peptídeo antigênico apresentado por uma molécula MHC na superfície de outra célula.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg flex justify-around items-center h-48">
+                        <div class="text-center">
+                            <div class="w-24 h-12 bg-pink-300 rounded-t-lg relative">
+                                <div class="absolute w-8 h-8 -top-4 left-8 bg-pink-500 rounded-t-lg"></div>
+                            </div>
+                            <p class="text-sm font-semibold">TCR na Célula T</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="w-24 h-12 bg-orange-300 rounded-b-lg relative">
+                                <div class="absolute w-8 h-8 -bottom-4 left-8 bg-orange-500 rounded-b-lg flex justify-center items-center">
+                                    <div class="w-4 h-2 bg-yellow-400"></div>
+                                </div>
+                            </div>
+                            <p class="text-sm font-semibold">MHC classe ${mhcClass} na APC</p>
+                        </div>
+                    </div>
+                    <p class="text-sm mt-4"><strong>Células T CD4+</strong> reconhecem antígenos no <strong>MHC classe II</strong> (em APCs).<br><strong>Células T CD8+</strong> reconhecem antígenos no <strong>MHC classe I</strong> (em todas as células nucleadas).</p>
+                    <p class="text-slate-600 mt-4">Esta interação é específica e requer co-estimulação para ativação completa da célula T. Na ausência de co-estimulação, a célula T pode entrar em anergia (tolerância).</p>
+                `); 
+            },
+            showCD4Modal() {
+                App.Modal.show("Linfócitos T CD4+ (Helper)", `
+                    <p class="text-slate-600 mb-4">Os linfócitos T CD4+ (células T helper) coordenam a resposta imune adaptativa, ativando outras células imunes através da libertação de citocinas.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Subtipos de células T CD4+:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Th1:</strong> Resposta contra patógenos intracelulares (IFN-γ)</li>
+                            <li><strong>Th2:</strong> Resposta contra parasitas e alergias (IL-4, IL-5, IL-13)</li>
+                            <li><strong>Th17:</strong> Resposta contra fungos e bactérias extracelulares (IL-17)</li>
+                            <li><strong>Treg:</strong> Supressão da resposta imune (IL-10, TGF-β)</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Na hipersensibilidade tipo IV, as células T CD4+ são ativadas por antígenos apresentados por APCs e recrutam macrófagos e outras células inflamatórias através da libertação de citocinas.</p>
+                `);
+            },
+            showCD8Modal() {
+                App.Modal.show("Linfócitos T CD8+ (Citotóxicos)", `
+                    <p class="text-slate-600 mb-4">Os linfócitos T CD8+ (células T citotóxicas) reconhecem e destroem células infectadas por vírus, células tumorais e células aloenxertadas.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Mecanismos de citotoxicidade:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Libertação de perforinas e granzimas:</strong> Formam poros na membrana e induzem apoptose</li>
+                            <li><strong>Ligação Fas-FasL:</strong> Ativa vias de sinalização de apoptose</li>
+                            <li><strong>Libertação de granulisina:</strong> Proteína antimicrobiana que induz morte celular</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">As células T CD8+ são os efetores primários na rejeição de transplantes e na imunidade antiviral. Na hipersensibilidade tipo IV, podem causar dano tecidual direto.</p>
+                `);
+            },
+            showCytokineModal() {
+                App.Modal.show("Citocinas", `
+                    <p class="text-slate-600 mb-4">As citocinas são pequenas proteínas secretadas por células que medeiam comunicação intercelular e regulam a resposta imune.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Principais citocinas na hipersensibilidade tipo IV:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>IFN-γ:</strong> Ativa macrófagos, aumenta expressão de MHC</li>
+                            <li><strong>TNF-α:</strong> Induz inflamação, ativa endotélio vascular</li>
+                            <li><strong>IL-12:</strong> Induz diferenciação de células Th1</li>
+                            <li><strong>IL-17:</strong> Recruta neutrófilos, importante na inflamação</li>
+                            <li><strong>Quimiocinas:</strong> Recrutam células para o local de inflamação</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">As citocinas libertadas por células T CD4+ ativadas recrutam e ativam macrófagos, que são os principais efetores do dano tecidual na hipersensibilidade tipo IV.</p>
+                `);
+            }
+        },
+        
+        Transplant: {
+            init() {
+                this.recContainer = document.getElementById('sim-rec-container'); 
+                if (!this.recContainer) return;
+                this.rejContainer = document.getElementById('sim-rej-container');
+                this.setupRecognition(); 
+                this.setupRejectionAnimations();
+            },
+            setupRecognition() {
+                this.recContainer.innerHTML = `
+                    <div class="text-center">
+                        <h4 class="font-bold">Via Direta</h4>
+                        <div class="relative w-full h-full" id="sim-direct-rec"></div>
+                    </div>
+                    <div class="text-center">
+                        <h4 class="font-bold">Via Indireta</h4>
+                        <div class="relative w-full h-full" id="sim-indirect-rec"></div>
+                    </div>
+                `;
+                const direct = document.getElementById('sim-direct-rec'), indirect = document.getElementById('sim-indirect-rec');
+                
+                App.SimUtils.createItem(direct, { 
+                    classes: 'cell', 
+                    top: '15%', 
+                    left: '25%', 
+                    styles: 'width:70px;height:70px;background-image:linear-gradient(to top right, #2563eb, #3b82f6);border-radius:30%;', 
+                    tooltip: 'APC do Doador',
+                    clickHandler: () => this.showDonorAPCModal()
+                });
+                App.SimUtils.createItem(direct, { 
+                    classes: 'cell', 
+                    top: '60%', 
+                    left: '25%', 
+                    styles: 'width:60px;height:60px;background-image:linear-gradient(to top right, #ec4899, #d946ef);', 
+                    tooltip: 'Célula T do Receptor',
+                    clickHandler: () => this.showTcellModal()
+                });
+                
+                App.SimUtils.createItem(indirect, { 
+                    classes: 'cell', 
+                    top: '15%', 
+                    left: '25%', 
+                    styles: 'width:70px;height:70px;background-image:linear-gradient(to top right, #f97316, #ef4444);', 
+                    tooltip: 'APC do Receptor',
+                    clickHandler: () => this.showRecipientAPCModal()
+                });
+                App.SimUtils.createItem(indirect, { 
+                    classes: 'cell', 
+                    top: '60%', 
+                    left: '25%', 
+                    styles: 'width:60px;height:60px;background-image:linear-gradient(to top right, #ec4899, #d946ef);', 
+                    tooltip: 'Célula T do Receptor',
+                    clickHandler: () => this.showTcellModal()
+                });
+            },
+            setupRejectionAnimations() {
+                const hyperRej = document.getElementById('sim-rej-hyper'); 
+                if(hyperRej) setInterval(() => { 
+                    const clot = document.createElement('div'); 
+                    clot.className = 'absolute w-1 h-1 bg-slate-800 rounded-full'; 
+                    clot.style.cssText = `top:${Math.random()*100}%; left:${Math.random()*100}%;`; 
+                    hyperRej.appendChild(clot); 
+                    if (hyperRej.children.length > 50) hyperRej.firstChild.remove(); 
+                }, 100);
+                
+                const acuteRej = document.getElementById('sim-rej-acute'); 
+                if(acuteRej) setInterval(() => { 
+                    const tcell = App.SimUtils.createItem(acuteRej, { 
+                        classes: 'cell', 
+                        top: `${Math.random()*100}%`, 
+                        left: '-10%', 
+                        styles: 'width:20px; height:20px; background-image:linear-gradient(to top right, #ec4899, #d946ef);' 
+                    }); 
+                    App.SimUtils.animateItem(tcell, { left: '110%' }, 4000); 
+                    if(tcell) setTimeout(() => tcell.remove(), 4000); 
+                }, 500);
+                
+                const chronicVessel = document.querySelector('#sim-rej-chronic > div'); 
+                if(chronicVessel) { 
+                    let width = 24; 
+                    setInterval(() => { 
+                        width = width > 40 ? 24 : width + 0.05; 
+                        chronicVessel.style.width = `${width}px`; 
+                    }, 100); 
+                }
+            },
+            showDonorAPCModal() {
+                App.Modal.show("APC do Doador (Via Direta)", `
+                    <p class="text-slate-600 mb-4">Na via direta de reconhecimento, as células T do receptor reconhecem diretamente as moléculas MHC do doador apresentadas por APCs do doador que migram do enxerto.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Características da via direta:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li>Domina nas primeiras semanas após o transplante</li>
+                            <li>Responsável pela rejeição aguda</li>
+                            <li>APCs do doador apresentam peptídeos alogênicos</li>
+                            <li>As células T do receptor reconhecem MHC alogênico intacto</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Esta via é particularmente importante na rejeição aguda de medula óssea e em órgãos com muitos APCs residentes, como fígado e pulmão.</p>
+                `);
+            },
+            showRecipientAPCModal() {
+                App.Modal.show("APC do Receptor (Via Indireta)", `
+                    <p class="text-slate-600 mb-4">Na via indireta de reconhecimento, as APCs do receptor capturam, processam e apresentam peptídeos derivados das moléculas MHC do doador às células T do receptor.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Características da via indireta:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li>Domina meses a anos após o transplante</li>
+                            <li>Importante na rejeição crônica</li>
+                            <li>APCs do receptor apresentam peptídeos alogênicos</li>
+                            <li>As células T do receptor reconhecem peptídeos alogênicos no próprio MHC</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Esta via é semelhante à resposta imune normal a patógenos e é mais difícil de suprimir com imunossupressores, contribuindo para a rejeição crônica.</p>
+                `);
+            },
+            showTcellModal() {
+                App.Modal.show("Células T na Rejeição de Transplantes", `
+                    <p class="text-slate-600 mb-4">As células T são os principais mediadores da rejeição de transplantes, reconhecendo antígenos do doador através das vias direta e indireta.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Papel das diferentes células T na rejeição:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Células T CD4+:</strong> Coordenam a resposta, ativam macrófagos e células B</li>
+                            <li><strong>Células T CD8+:</strong> Destroem diretamente as células do enxerto</li>
+                            <li><strong>Células T de memória:</strong> Resposta rápida mesmo sem sensibilização prévia</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">A imunossupressão pós-transplante visa principalmente suprimir a ativação e função das células T para prevenir a rejeição.</p>
+                `);
+            }
+        },
+        
+        Corticosteroid: {
+             init() {
+                this.container = document.getElementById('sim-cort-container'); 
+                if (!this.container) return;
+                this.controls = document.getElementById('sim-cort-controls');
+                this.controls.addEventListener('click', e => {
+                    const action = e.target.dataset.action;
+                    if (action === 'start') this.start(); 
+                    if (action === 'restart') this.reset();
+                }); 
+                this.reset();
+            },
+            reset() {
+                this.container.innerHTML = `
+                    <div class="absolute w-full h-full bg-blue-100" style="clip-path: circle(40% at 80% 50%);"></div>
+                    <div class="absolute text-center" style="top:45%;left:77%;"><p class="font-bold">Núcleo</p></div>
+                    <p class="absolute top-2 left-2 font-semibold">Citoplasma</p>
+                `;
+                this.controls.querySelector('[data-action="start"]').disabled = false;
+            },
+            start() {
+                this.controls.querySelector('[data-action="start"]').disabled = true;
+                const steroid = App.SimUtils.createItem(this.container, { 
+                    classes: 'steroid', 
+                    top: '40%', 
+                    left: '5%', 
+                    styles: 'width:25px;height:25px;background-color:#a78bfa;border-radius:20%;transform:rotate(45deg);', 
+                    tooltip: 'Corticoide',
+                    clickHandler: () => this.showCorticosteroidModal()
+                });
+                const receptor = App.SimUtils.createItem(this.container, { 
+                    classes: 'receptor', 
+                    top: '42%', 
+                    left: '30%', 
+                    styles: 'width:30px;height:30px;background-color:#c4b5fd;border-radius:50% 10%;', 
+                    tooltip: 'Receptor de Glicocorticoide',
+                    clickHandler: () => this.showReceptorModal()
+                });
+                App.SimUtils.showLabel(this.container, '1. Corticoide entra na célula', '10%', '15%');
+                App.SimUtils.animateItem(steroid, { left: '30%' });
+                setTimeout(() => {
+                    App.SimUtils.showLabel(this.container, '2. Ligação ao receptor citoplasmático', '20%', '35%');
+                    App.SimUtils.animateItem(steroid, { opacity: 0 }); 
+                    App.SimUtils.animateItem(receptor, { transform: 'scale(1.1)', backgroundColor: '#8b5cf6' });
+                    setTimeout(() => {
+                        App.SimUtils.showLabel(this.container, '3. Complexo entra no núcleo', '30%', '55%');
+                        App.SimUtils.animateItem(receptor, { left: '75%', top: '45%' });
+                        setTimeout(() => {
+                            App.SimUtils.showLabel(this.container, '4. Supressão de genes inflamatórios', '60%', '75%');
+                            const dna = App.SimUtils.createItem(this.container, { 
+                                classes: 'dna', 
+                                top: '50%', 
+                                left: '80%', 
+                                styles: 'width: 10px; height: 50px; background-image: linear-gradient(45deg, #60a5fa 25%, #93c5fd 25%, #93c5fd 50%, #60a5fa 50%, #60a5fa 75%, #93c5fd 75%, #93c5fd 100%); background-size: 28.28px 28.28px;', 
+                                tooltip: 'DNA',
+                                clickHandler: () => this.showDNAModal()
+                            });
+                            App.SimUtils.animateItem(receptor, { top: '48%', left: '78%', width: '40px', height: '60px', borderRadius: '30%' });
+                            
+                            // Efeito visual de supressão
+                            App.SimUtils.createDamageEffect(this.container, this.container.clientWidth, this.container.clientHeight, 3000);
+                        }, 1000);
+                    }, 1000);
+                }, 1000);
+            },
+            showCorticosteroidModal() {
+                App.Modal.show("Corticosteroides", `
+                    <p class="text-slate-600 mb-4">Os corticosteroides são hormônios esteroides sintéticos com potente atividade anti-inflamatória e imunossupressora.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Principais efeitos dos corticosteroides:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Supressão da transcrição de genes pró-inflamatórios:</strong> TNF-α, IL-1, IL-2, IL-6</li>
+                            <li><strong>Indução da síntese de proteínas anti-inflamatórias:</strong> Annexina-1, IL-10</li>
+                            <li><strong>Inibição da migração de leucócitos:</strong> Redução da adesão e quimiotaxia</li>
+                            <li><strong>Indução de apoptose de linfócitos:</strong> Especialmente timócitos e linfócitos imaturos</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Os corticosteroides são utilizados no tratamento de doenças autoimunes, rejeição de transplantes e condições alérgicas graves.</p>
+                `);
+            },
+            showReceptorModal() {
+                App.Modal.show("Receptor de Glicocorticoide", `
+                    <p class="text-slate-600 mb-4">O receptor de glicocorticoide é uma proteína intracelular que, na ausência de ligante, está associada a proteínas de choque térmico (HSP) no citoplasma.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Domínios do receptor de glicocorticoide:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Domínio de ligação ao ligante:</strong> Liga o corticoide</li>
+                            <li><strong>Domínio de ligação ao DNA:</strong> Liga a sequências específicas no DNA (GRE)</li>
+                            <li><strong>Domínio de transativação:</strong> Interage com a maquinaria de transcrição</li>
+                            <li><strong>Domínio de ligação a HSP:</strong> Mantém o receptor inativo no citoplasma</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">Após a ligação ao corticoide, o receptor dissocia-se das HSP, dimeriza e transloca para o núcleo, onde regula a transcrição gênica.</p>
+                `);
+            },
+            showDNAModal() {
+                App.Modal.show("Mecanismo Genômico dos Corticosteroides", `
+                    <p class="text-slate-600 mb-4">Os corticosteroides exercem seus efeitos principalmente através da regulação da transcrição gênica, ligando-se a elementos de resposta a glicocorticoides (GRE) no DNA.</p>
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">Mecanismos de ação genômica:</h4>
+                        <ul class="list-disc pl-5 text-sm">
+                            <li><strong>Transativação:</strong> Liga a GRE positivas, aumentando a transcrição de genes anti-inflamatórios</li>
+                            <li><strong>Transrepressão:</strong> Liga a GRE negativas ou interfere com fatores de transcrição (NF-κB, AP-1), suprimindo genes pró-inflamatórios</li>
+                            <li><strong>Efeitos pós-transcricionais:</strong> Estabilização de mRNAs de genes anti-inflamatórios</li>
+                        </ul>
+                    </div>
+                    <p class="text-slate-600 mt-4">A transrepressão é considerada o principal mecanismo responsável pelos efeitos anti-inflamatórios dos corticosteroides, enquanto a transativação está mais associada aos efeitos metabólicos adversos.</p>
+                `);
+            }
+        }
+    };
+    
+    App.Chart = {
+        init() {
+            const ctx = document.getElementById('corticosteroidChart');
+            if (ctx) { 
+                new Chart(ctx.getContext('2d'), { 
+                    type: 'bar', 
+                    data: { 
+                        labels: ['Hidrocortisona', 'Prednisona', 'Metilprednisolona', 'Dexametasona', 'Betametasona'], 
+                        datasets: [{ 
+                            label: 'Potência Anti-inflamatória Relativa', 
+                            data: [1, 4, 5, 25, 25], 
+                            backgroundColor: ['#a5b4fc', '#818cf8', '#6366f1', '#4f46e5', '#4338ca'], 
+                            borderWidth: 0, 
+                            borderRadius: 4 
+                        }] 
+                    }, 
+                    options: { 
+                        indexAxis: 'y', 
+                        responsive: true, 
+                        maintainAspectRatio: false, 
+                        scales: { 
+                            x: { 
+                                grid: { display: false },
+                                title: {
+                                    display: true,
+                                    text: 'Potência Relativa'
+                                }
+                            }, 
+                            y: { 
+                                grid: { display: false },
+                                title: {
+                                    display: true,
+                                    text: 'Corticosteroide'
+                                }
+                            } 
+                        }, 
+                        plugins: { 
+                            legend: { display: false }, 
+                            tooltip: { 
+                                callbacks: { 
+                                    label: (c) => [
+                                        `Potência: ${c.raw}`, 
+                                        `Duração: ${
+                                            {
+                                                'Hidrocortisona':'Curta',
+                                                'Prednisona':'Intermediária',
+                                                'Metilprednisolona':'Intermediária',
+                                                'Dexametasona':'Longa',
+                                                'Betametasona':'Longa'
+                                            }[c.label]
+                                        }`
+                                    ]
+                                } 
+                            } 
+                        } 
+                    } 
+                }); 
+            }
+        }
+    };
+
+    App.init();
+});
+</script>
+</body>
+</html>
